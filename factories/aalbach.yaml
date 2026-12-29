@@ -1,0 +1,28 @@
+id: aalbach
+name: Werk Aalbach
+currency: EUR
+decimal: ","
+dates: ["%d.%m.%Y %H:%M", "%d.%m.%Y"]
+ids: {order: "A{:05d}", batch: "CH/26/{:04d}", lot: "LS{:04d}"}
+private: [Kunde, Wert EUR]
+
+manuals:
+  folder: anleitungen
+  limit: 'Grenzwert Schwingung: ([\d,]+)'
+  machines: {DM: Drehmaschine_D-300, FZ: Fräszentrum_F-55, SB: Bohrwerk_B-90}
+
+sources:
+  - {name: orders, label: Aufträge, gives: order, read: xlsx, path: auftraege.xlsx, key: Auftrag,
+     fields: {id: Auftrag, customer: Kunde, product: Artikel, qty: Menge, value: Wert EUR, due: Liefertermin, shipped: Versandt am, note: Bemerkung}}
+  - {name: batches, label: Chargen, gives: batch, read: csv, delimiter: ";", encoding: cp1252, path: chargen.csv, key: Charge,
+     fields: {id: Charge, product: Artikel, machine: Maschine, lot: Materiallos, qty: Stück, plan_start: Start Soll, plan_end: Ende Soll, start: Start Ist, finish: Ende Ist}}
+  - {name: order_batches, label: Zuordnung, gives: part, read: csv, delimiter: ";", encoding: cp1252, path: zuordnung.csv,
+     fields: {order: Auftrag, batch: Charge, qty: Stück}}
+  - {name: inspections, label: Prüfberichte, gives: inspection, read: json, path: pruefberichte.json, key: Bericht,
+     fields: {id: Bericht, at: Datum, batch: Charge, machine: Maschine, product: Artikel, defect: Befund, result: {from: Ergebnis, words: {i.o.: pass, n.i.o.: fail}}}}
+  - {name: deliveries, label: Lieferungen, gives: lot, read: csv, delimiter: ";", encoding: cp1252, path: lieferungen.csv, key: Los,
+     fields: {id: Los, supplier: Lieferant, material: Material, due: Zugesagt, received: Eingang}}
+  - {name: sensors, label: Messwerte, gives: reading, read: csv, delimiter: ";", encoding: cp1252, path: messwerte.csv, only: {Signal: VIB_IPS},
+     fields: {at: Zeit, machine: Anlage, vibration: {from: Wert, scale: 25.4}}}
+  - {name: maintenance, label: Störungsliste, gives: ticket, read: csv, delimiter: ";", encoding: cp1252, path: stoerungen.csv, key: Nr,
+     fields: {id: Nr, machine: Anlage, opened: Beginn, closed: Ende, text: Text, kind: {from: Art, words: {störung: stop, wartung: service}}}}

@@ -1,0 +1,27 @@
+id: pune
+name: Pune works
+currency: INR
+dates: ["%d/%m/%Y %H:%M", "%d/%m/%Y"]
+ids: {order: "SO-{:05d}", batch: "B-{:04d}", lot: "L-{:04d}"}
+private: [customer, value_inr]
+
+manuals:
+  folder: manuals
+  limit: 'Vibration limit: ([\d.]+)'
+  machines: {CNC: CNC_lathe_TL-200, MILL: Milling_centre_VM-80, DRILL: Deep_drill_DD-12}
+
+sources:
+  - {name: orders, label: Order system, gives: order, read: csv, path: erp/orders.csv, key: order_no,
+     fields: {id: order_no, customer: customer, product: item, qty: qty, value: value_inr, due: due_date, shipped: shipped_date, note: remarks}}
+  - {name: batches, label: Production plan, gives: batch, read: csv, path: erp/batches.csv, key: batch_no,
+     fields: {id: batch_no, product: item, machine: machine, lot: material_lot, qty: qty, plan_start: planned_start, plan_end: planned_end, start: actual_start, finish: actual_end}}
+  - {name: order_batches, label: Order to batch list, gives: part, read: csv, path: erp/order_batches.csv,
+     fields: {order: order_no, batch: batch_no, qty: qty}}
+  - {name: inspections, label: Quality reports, gives: inspection, read: csv, path: quality/inspections.csv, key: report,
+     fields: {id: report, at: date, batch: batch, machine: machine, product: item, defect: remarks, result: {from: result, words: {pass: pass, ok: pass, fail: fail, rejected: fail}}}}
+  - {name: deliveries, label: Supplier spreadsheet, gives: lot, read: xlsx, path: suppliers/deliveries.xlsx, sheet_is: supplier, key: Lot,
+     fields: {id: Lot, supplier: supplier, material: Material, due: Promised, received: Received}}
+  - {name: sensors, label: Machine sensors, gives: reading, read: csv, path: machines/sensors.csv,
+     fields: {at: time, machine: machine, vibration: vibration_mm_s}}
+  - {name: maintenance, label: Maintenance system, gives: ticket, read: api, url: MAINTENANCE_URL, path: maintenance/tickets.json, rows: tickets, key: ticket,
+     fields: {id: ticket, machine: asset, opened: opened, closed: closed, text: description, kind: {from: type, words: {breakdown: stop, service: service}}}}
