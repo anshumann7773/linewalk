@@ -84,7 +84,7 @@ export function Story({ factory, id, me, advice, pick, show, ask }: Props) {
                 <ul className="orders">{also.map((s) => (
                   <li key={s.order}><button className="link" onClick={() => pick(s.order)}>{s.order}</button> {s.late ? `${count(s.late, "day")} late` : s.shipped ? "left on time" : "not due yet"}</li>
                 ))}</ul>
-              ) : <p>None. Only this order uses it.</p>}
+              ) : touched.maybe.length === 0 && <p>None. Only this order uses it.</p>}
               {touched.maybe.map((m) => <p key={m.order}>Possibly {m.order} too. {m.why}</p>)}
               {cause?.kind === "bad_lot" && touched.same_lot.length > 0 && <p>{count(touched.same_lot.length, "more order")} used other batches from lot {touched.lot}.</p>}
             </section>

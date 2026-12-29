@@ -1,3 +1,4 @@
+import { fromPage, onePage } from "./onepage";
 export type Cause = { kind: string; about: string; short: string };
 export type LateOrder = { id: string; product: string; qty: number; due: string; shipped: string | null; late: number; customer: string | null; value: number | null; cause: Cause | null };
 export type Advice = { kind: string; target: string; title: string; reason: string; sources: number[] };
@@ -33,6 +34,7 @@ let token = "";
 export const setToken = (t: string) => (token = t);
 
 export async function api<T>(path: string, body?: unknown): Promise<T> {
+  if (onePage) return fromPage(path, body as Record<string, unknown>) as Promise<T>;
   const reply = await fetch(`/api${path}`, {
     method: body === undefined ? "GET" : "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },

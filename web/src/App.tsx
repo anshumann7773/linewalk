@@ -1,17 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { type Advice, api, count, type Me, setToken, type Today } from "./api";
 import { Ask } from "./Ask";
 import { Actions, Check, Evidence } from "./Panels";
+import { onePage } from "./onepage";
 import { Story } from "./Story";
 
-type View = "late" | "check" | "actions";
+const Floor = lazy(() => import("./floor/Floor"));
+type View = "floor" | "late" | "check" | "actions";
 
 export function App() {
   const [people, setPeople] = useState<{ id: string; name: string; job: string }[]>([]);
   const [me, setMe] = useState<Me | null>(null);
   const [factory, setFactory] = useState("");
   const [today, setToday] = useState<Today | null>(null);
-  const [view, setView] = useState<View>("late");
+  const [view, setView] = useState<View>("floor");
   const [order, setOrder] = useState("");
   const [proof, setProof] = useState<{ ids: number[]; title: string } | null>(null);
   const [notice, setNotice] = useState("");
@@ -44,7 +46,7 @@ export function App() {
   };
 
   if (!me || !today) return <p className="empty">Opening the factory…</p>;
-  const chosen = order || today.late[0]?.id;
+  const chosen = today.late.some((o) => o.id === order) ? order : today.late[0]?.id;
   const down = today.sources.filter((s) => !s.ok);
   const inside = today.late.filter((o) => !o.shipped);
   const gone = today.late.filter((o) => o.shipped);
@@ -61,15 +63,20 @@ export function App() {
 
   return (
     <>
-      <header className="top">
+      <header className={view === "floor" ? "top night" : "top"}>
         <strong>Linewalk</strong>
-        <nav>{tab("late", "Late orders")}{tab("check", `Records to check (${today.problems})`)}{tab("actions", "Actions")}</nav>
+        <nav>{tab("floor", "Factory floor")}{tab("late", "Late orders")}{tab("check", `Records to check (${today.problems})`)}{tab("actions", "Actions")}</nav>
         <label>Factory <select value={factory} onChange={(e) => setFactory(e.target.value)}>{me.factories.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
-        <label>Signed in as <select value={me.id} onChange={(e) => signIn(e.target.value)}>{people.map((p) => <option key={p.id} value={p.id}>{p.name}, {p.job}</option>)}</select></label>
+        {people.length > 1 && <label>Signed in as <select value={me.id} onChange={(e) => signIn(e.target.value)}>{people.map((p) => <option key={p.id} value={p.id}>{p.name}, {p.job}</option>)}</select></label>}
       </header>
       {down.length > 0 && <p className="warning" role="alert">{down.map((s) => s.label).join(", ")} did not answer. You see its last good rows, so newer events may be missing.</p>}
       {notice && <p className="notice" role="status">{notice} <button className="link" onClick={() => go("actions")}>Open actions</button></p>}
-      <Ask factory={factory} show={show} key={factory + me.id} />
+      {view !== "floor" && <Ask factory={factory} show={show} key={factory + me.id} />}
+      {view === "floor" && (
+        <Suspense fallback={<p className="empty dark">Switching on the lights…</p>}>
+          <Floor factory={factory} me={me} advice={today.advice} show={show} suggest={suggest} open={(id) => (setOrder(id), go("late"))} key={factory + me.id} />
+        </Suspense>
+      )}
       {view === "late" && (
         <main className="late-view">
           <aside>
@@ -82,7 +89,7 @@ export function App() {
       )}
       {view === "check" && <main><Check factory={factory} me={me} show={show} changed={refresh} key={factory + me.id} /></main>}
       {view === "actions" && <main><Actions factory={factory} me={me} show={show} changed={refresh} key={factory + me.id} /></main>}
-      <footer>A demo with simulated factories. All names and numbers are invented.</footer>
+      {view !== "floor" && <footer>A demo with simulated factories. All names and numbers are invented.{onePage && " This one-file version saves and sends nothing."}</footer>}
       {proof && <Evidence factory={factory} {...proof} close={() => setProof(null)} />}
     </>
   );

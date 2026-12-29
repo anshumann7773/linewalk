@@ -29,12 +29,17 @@ export function Evidence({ factory, ids, title, close }: { factory: string; ids:
 export function Check({ factory, me, show, changed }: { factory: string; me: Me; show: Show; changed: () => void }) {
   const [list, setList] = useState<Problem[] | null>(null);
   const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
   const load = () => api<Problem[]>(`/${factory}/problems`).then(setList);
   useEffect(() => void load(), [factory]);
   if (!list) return <p className="empty">Reading the records…</p>;
   const decide = async (p: Problem, value: string | null) => {
-    setBusy(p.id);
-    await api(`/${factory}/problems`, { problem: p.id, value });
+    [setBusy(p.id), setError("")];
+    try {
+      await api(`/${factory}/problems`, { problem: p.id, value });
+    } catch (e) {
+      setError((e as Error).message);
+    }
     await load();
     [setBusy(""), changed()];
   };
@@ -43,6 +48,7 @@ export function Check({ factory, me, show, changed }: { factory: string; me: Me;
   return (
     <div className="page">
       <h1>{open.length ? `${count(open.length, "quality report")} need a person to say which batch they belong to.` : "Every quality report is matched to a batch."}</h1>
+      {error && <p role="alert">{error}</p>}
       <ul className="problems">
         {open.map((p) => (
           <li key={p.id}>
