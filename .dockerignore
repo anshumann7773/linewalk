@@ -1,0 +1,7 @@
+.git
+**/node_modules
+**/__pycache__
+web/dist
+tests
+measure
+data

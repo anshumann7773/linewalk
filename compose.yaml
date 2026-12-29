@@ -1,0 +1,38 @@
+# docker compose up --build     then open http://localhost:8000
+services:
+  db:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: linewalk, POSTGRES_PASSWORD: linewalk, POSTGRES_DB: linewalk}
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: {test: pg_isready -U linewalk, interval: 2s, retries: 30}
+
+  app:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      DATABASE_URL: postgresql://linewalk:linewalk@db/linewalk
+      DATA: /data
+      DEMO: "1"
+      MAINTENANCE_URL: http://maintenance:8000
+      LLM_URL: ${LLM_URL:-}          # for example http://host.docker.internal:11434/v1 for Ollama
+      LLM_MODEL: ${LLM_MODEL:-qwen3:1.7b}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    volumes: [data:/data]
+    depends_on: {db: {condition: service_healthy}, maintenance: {condition: service_started}}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    healthcheck: {test: "python -c \"import urllib.request as u; u.urlopen('http://localhost:8000/api/health')\"", interval: 5s, retries: 20}
+
+  # A pretend maintenance system that fails 3 times in 10.
+  maintenance:
+    build: .
+    command: uvicorn demo_factory.maintenance_api:app --host 0.0.0.0 --port 8000
+    environment: {DATA: /data}
+    volumes: [data:/data]
+
+  # docker compose --profile tracing up, with OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318
+  jaeger:
+    image: jaegertracing/jaeger:2.1.0
+    profiles: [tracing]
+    ports: ["127.0.0.1:16686:16686"]
+
+volumes: {db: {}, data: {}}
