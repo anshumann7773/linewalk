@@ -2,6 +2,7 @@ __pycache__/
 .venv/
 node_modules/
 web/dist/
+web/dist-onepage/
 data/
 .env
 .DS_Store
