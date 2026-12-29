@@ -20,6 +20,7 @@ from demo_factory.export import AALBACH, PUNE, write
 from linewalk import ask, db, importer, read, trace
 from linewalk.match import machine_key, tidy
 from linewalk.people import PEOPLE
+from linewalk.replay import Replay
 
 HERE = Path(__file__).parent
 SEEDS = range(100, 120)
@@ -98,6 +99,25 @@ def score_sources(f, truth, ids, c):
 OPEN = "select p.suggestion, p.choices, r.key from problems p join record r on r.id = p.record where p.factory = %s and kind = 'which batch'"
 
 
+def score_replay(f, truth):
+    """Does the ranking agree with the simulator, and do the warnings come true?"""
+    r, out = Replay(f), Counter()
+    real = truth["costs"]
+    if real and r.problems:
+        ranked = sorted(real, key=lambda k: -real[k])
+        said = [p.key for p in r.problems]
+        out += Counter({"factories": 1, "costliest problem right": real.get(said[0], 0) == real[ranked[0]],
+                        "costliest problem among the first three": any(real.get(k, 0) == real[ranked[0]] for k in said[:3])})
+    warned, will = {w["order"] for w in r.warnings()}, set(truth["will be late"])
+    def behind(p):  # what a careful person sees without a replay
+        b = f.batches[p["batch"]]
+        return b["plan_start"] < f.now and not b["start"] or trace.failed(f, b["id"]) and not trace.passed(f, b["id"])
+    simple = {o["id"] for o in f.orders.values()
+              if not o["shipped"] and not trace.late_days(f, o) and any(behind(p) for p in f.parts_of.get(o["id"], []))}
+    return out + Counter({"will be late": len(will), "warned": len(warned), "warned and late": len(warned & will),
+                          "a batch is behind or failed": len(simple), "behind or failed, and late": len(simple & will)})
+
+
 def score_matching(factory, truth):
     out = Counter()
     with db.as_importer() as c:
@@ -128,7 +148,8 @@ def factories():
     result = {}
     for plant in (PUNE, AALBACH):
         name, ids = plant["id"], read.mapping(plant["id"])["ids"]
-        sums = {k: Counter() for k in ("matching", "affected", "affected, plain join", "causes", "causes, plain join", "causes, after a person answered", "sources")}
+        sums = {k: Counter() for k in ("matching", "affected", "affected, plain join", "causes", "causes, plain join",
+                                       "causes, after a person answered", "sources", "replay")}
         seconds = []
         for seed in SEEDS:
             truth = write(FOLDER, plant, seed)
@@ -140,6 +161,7 @@ def factories():
             sums["matching"] += score_matching(name, truth)
             sums["affected"] += score_affected(f, truth)
             sums["causes"] += score_causes(f, truth)
+            sums["replay"] += score_replay(f, truth)
             with db.as_importer() as c:
                 sums["sources"] += score_sources(f, truth, ids, c)
             f = only_exact(f)

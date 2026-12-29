@@ -13,7 +13,7 @@ from openpyxl import Workbook
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
-from .world import TODAY, make_world, true_causes
+from .world import TODAY, calendar, make_world, stops_after, true_causes, true_costs
 
 DAY0 = datetime(2026, 10, 5, 6, 0)
 
@@ -111,11 +111,13 @@ def manual_pdf(path, title, limit, german):
     pdf.save()
 
 
-def write(folder, plant=PUNE, seed=1, today=TODAY, serviced=None, blocked=None):
+def write(folder, plant=PUNE, seed=1, today=TODAY, serviced=None, blocked=None, repaired=None):
     folder, german = Path(folder), plant["id"] == "aalbach"
     folder.mkdir(parents=True, exist_ok=True)
     world = make_world(seed, machines=len(plant["machines"]), products=len(plant["products"]))
-    ran, causes = true_causes(world, today, serviced, blocked)
+    actions = dict(serviced=serviced, blocked=blocked, repaired=repaired)
+    ran, causes = true_causes(world, today, **actions)
+    stops = stops_after(world, repaired)
     prefix = "CH" if german else "B"
 
     def stamp(day, hour=True):
@@ -206,7 +208,7 @@ def write(folder, plant=PUNE, seed=1, today=TODAY, serviced=None, blocked=None):
         while step / 6 <= today:
             day, noise = step / 6, r.gauss(0, 1)
             step += 1
-            stopped = any(s[0] == m and s[1] <= day < s[1] + s[2] for s in world.stops)
+            stopped = any(s[0] == m and s[1] <= day < s[1] + s[2] for s in stops)
             if stopped or any(q <= day < q + 1.2 for q in silent):
                 continue
             speed = limit * 0.55 + noise * 0.18
@@ -216,17 +218,20 @@ def write(folder, plant=PUNE, seed=1, today=TODAY, serviced=None, blocked=None):
             sensors.append((day, name, round(speed, 2), round(52 + speed * 2 + noise, 1)))
 
     # Maintenance tickets
+    def ticket_id(day, machine):
+        return f"{'IH' if german else 'MT'}-{700 + int(day * 10)}{machine}"
+
     tickets = []
     texts = (["Störung, Spindel steht", "Not-Halt, Antrieb defekt", "Hydraulikleck"], "Spindellager getauscht") if german else \
         (["Spindle stopped, no movement", "Emergency stop, drive fault", "Hydraulic leak"], "Spindle bearing replaced")
-    for i, (m, begin, length) in enumerate(world.stops):
+    for i, (m, begin, length) in enumerate(stops):
         if begin <= today:
             tickets.append((begin, begin + length, m, "stop", rng("ticket", i).choice(texts[0])))
     for m, _, end in world.wear:
         end = min(end, (serviced or {}).get(m, 1e9))
         if end <= today:
             tickets.append((end, end + 0.1, m, "service", texts[1]))
-    tickets = [dict(day=a, end=b, machine=plant["machines"][m], kind=k, text=t, id=f"{'IH' if german else 'MT'}-{700 + int(a * 10)}{m}")
+    tickets = [dict(day=a, end=b, machine=plant["machines"][m], kind=k, text=t, id=ticket_id(a, m))
                for a, b, m, k, t in sorted(tickets)]
 
     (_aalbach if german else _pune)(folder, plant, orders, batches, parts, reports, deliveries, sensors, tickets, rng, stamp, past)
@@ -237,6 +242,14 @@ def write(folder, plant=PUNE, seed=1, today=TODAY, serviced=None, blocked=None):
              "stop": lambda n: f"stop:{plant['machines'][world.stops[n][0]]}", "wear": lambda n: f"wear:{plant['machines'][world.wear[n][0]]}",
              "carrier": lambda n: "unknown"}
     listed_orders = {o.n for o in seen_orders}
+    exact = names | {"stop": lambda n: f"stop:{plant['machines'][stops[n][0]]}:{ticket_id(stops[n][1], stops[n][0])}"}
+    truth["costs"] = {}
+    for problem, cost in true_costs(world, listed_orders, today, **actions).items():
+        kind, which = problem.split(":")
+        if kind != "carrier":
+            truth["costs"][exact[kind](int(which))] = cost
+    # Orders that are still open, not late yet, and will be.
+    truth["will be late"] = [order_id(o.n) for o in seen_orders if ran.ship[o.n] > today and calendar(today) <= calendar(o.due) < calendar(ran.ship[o.n])]
     for n, found in causes.items():
         if n in listed_orders:
             named = {}

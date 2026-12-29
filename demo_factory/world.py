@@ -157,12 +157,12 @@ def make_world(seed, machines=6, products=6, materials=3, suppliers=5, customers
     return world
 
 
-def run(world, without=frozenset(), serviced=None, blocked=None):
-    """Play the plan. `serviced` {machine: day} and `blocked` {lot: day} are the manager's actions."""
+def run(world, without=frozenset(), serviced=None, blocked=None, repaired=None):
+    """Play the plan. The manager's actions are `serviced` and `repaired` {machine: day} and `blocked` {lot: day}."""
     serviced, blocked = serviced or {}, blocked or {}
     free = dict.fromkeys(range(world.machines), -1.0)
     out = Ran({}, {}, {}, {}, {}, {})
-    stops = [s for i, s in enumerate(world.stops) if f"stop:{i}" not in without]
+    stops = [s for i, s in enumerate(stops_after(world, repaired)) if f"stop:{i}" not in without]
     wear = [w for i, w in enumerate(world.wear) if f"wear:{i}" not in without]
     for b in sorted(world.batches.values(), key=lambda b: b.plan_start):
         lot = world.lots[b.lot]
@@ -195,22 +195,45 @@ def run(world, without=frozenset(), serviced=None, blocked=None):
     return out
 
 
-def true_causes(world, today=TODAY, serviced=None, blocked=None):
+def stops_after(world, repaired):
+    """An urgent repair ends a running stop within a day."""
+    out = []
+    for machine, begin, length in world.stops:
+        day = (repaired or {}).get(machine)
+        out.append((machine, begin, min(length, day + 1 - begin) if day is not None and begin <= day < begin + length else length))
+    return out
+
+
+def true_costs(world, orders, today=TODAY, since=21, **actions):
+    """How many late days each problem really cost, over the recent orders. This checks the ranking."""
+    base = run(world, **actions)
+    def late(ran, o):
+        return max(0, calendar(min(ran.ship[o.n], today)) - calendar(o.due))
+    recent = [o for o in world.orders.values() if o.n in orders and o.due >= today - since]
+    out = {}
+    for problem, day in world.problems.items():
+        if day < today:
+            other = run(world, {problem}, **actions)
+            out[problem] = sum(max(0, late(base, o) - late(other, o)) for o in recent)
+    return {k: v for k, v in out.items() if v}
+
+
+def true_causes(world, today=TODAY, **actions):
     """For each late order: how many days each problem really cost.
 
     A problem counts as a cause in two cases: the order would have left earlier without it,
     or it would have delayed the order even if nothing else had gone wrong. The second case
     matters when two problems hit at once, because removing only one of them changes nothing.
     """
-    base = run(world, serviced=serviced, blocked=blocked)
+    base = run(world, **actions)
     late = [o for o in world.orders.values() if calendar(min(base.ship[o.n], today)) > calendar(o.due)]
     known = [p for p, day in world.problems.items() if day < today]
     everything = set(world.problems)
-    clean = run(world, everything, serviced, blocked)
+    clean = run(world, everything, **actions)
     causes = {o.n: {} for o in late}
     for problem in known:
-        without = run(world, {problem}, serviced, blocked)
-        alone = run(world, everything - {problem}, serviced, blocked)
+        without = run(world, {problem}, **actions)
+        alone = run(world, everything - {problem}, **actions)
         for o in late:
             cost = max(base.ship[o.n] - without.ship[o.n], alone.ship[o.n] - clean.ship[o.n])
             if cost > 0.5:

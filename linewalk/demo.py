@@ -30,14 +30,16 @@ def move_on(factory, approved):
     plant, seed = PLANTS[factory]
     today = json.loads(state_file(factory).read_text())["today"]
     then = today + STEP
-    serviced, blocked = {}, {}
+    serviced, blocked, repaired = {}, {}, {}
     for a in approved:
         day = (a["works_from"] - DAY0.replace(tzinfo=a["works_from"].tzinfo)) / timedelta(days=1)
         if a["kind"] == "service":
             serviced[plant["machines"].index(a["target"])] = day
+        elif a["kind"] == "repair":
+            repaired[plant["machines"].index(a["target"])] = day
         elif a["kind"] == "block_lot":
             blocked[int(a["target"][-4:])] = day
-    write(data_folder() / factory, plant, seed, then, serviced, blocked)
+    write(data_folder() / factory, plant, seed, then, serviced, blocked, repaired)
     state_file(factory).write_text(json.dumps({"today": then}))
     bring_in(factory, data_folder() / factory)
 
@@ -46,5 +48,5 @@ def move_on(factory, approved):
         ran = world.run(w, **actions)
         due = [o for o in w.orders.values() if today < o.due <= then]
         return sum(world.calendar(ran.ship[o.n]) > world.calendar(o.due) for o in due), len(due)
-    with_actions, due = late(serviced=serviced, blocked=blocked)
+    with_actions, due = late(serviced=serviced, blocked=blocked, repaired=repaired)
     return dict(orders_due=due, late_with=with_actions, late_without=late()[0])

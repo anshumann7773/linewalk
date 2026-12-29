@@ -25,30 +25,40 @@
    "said": 1379
   },
   "causes": {
-   "a real cause, not the biggest": 167,
-   "biggest cause": 1610,
-   "no cause named": 96,
-   "wrong": 75
+   "a real cause, not the biggest": 163,
+   "biggest cause": 1620,
+   "no cause named": 93,
+   "wrong": 72
   },
   "causes, plain join": {
-   "a real cause, not the biggest": 268,
-   "biggest cause": 1345,
-   "no cause named": 235,
-   "wrong": 100
+   "a real cause, not the biggest": 266,
+   "biggest cause": 1353,
+   "no cause named": 232,
+   "wrong": 97
   },
   "causes, after a person answered": {
-   "a real cause, not the biggest": 140,
-   "biggest cause": 1681,
-   "no cause named": 70,
-   "wrong": 57
+   "a real cause, not the biggest": 136,
+   "biggest cause": 1691,
+   "no cause named": 67,
+   "wrong": 54
   },
   "sources": {
-   "all names found in the cited rows": 4108,
+   "all names found in the cited rows": 4117,
    "reports cited": 4521,
    "reports that are really about these batches": 4521,
-   "statements": 4108
+   "statements": 4117
   },
-  "slowest import in seconds": 0.49
+  "replay": {
+   "a batch is behind or failed": 180,
+   "behind or failed, and late": 153,
+   "costliest problem among the first three": 20,
+   "costliest problem right": 19,
+   "factories": 20,
+   "warned": 129,
+   "warned and late": 126,
+   "will be late": 466
+  },
+  "slowest import in seconds": 0.37
  },
  "aalbach": {
   "matching": {
@@ -76,28 +86,38 @@
    "said": 1196
   },
   "causes": {
-   "a real cause, not the biggest": 150,
-   "biggest cause": 1284,
-   "no cause named": 81,
-   "wrong": 66
+   "a real cause, not the biggest": 151,
+   "biggest cause": 1291,
+   "no cause named": 80,
+   "wrong": 59
   },
   "causes, plain join": {
-   "a real cause, not the biggest": 236,
-   "biggest cause": 1052,
-   "no cause named": 199,
-   "wrong": 94
+   "a real cause, not the biggest": 237,
+   "biggest cause": 1059,
+   "no cause named": 198,
+   "wrong": 87
   },
   "causes, after a person answered": {
-   "a real cause, not the biggest": 126,
-   "biggest cause": 1346,
-   "no cause named": 51,
-   "wrong": 58
+   "a real cause, not the biggest": 127,
+   "biggest cause": 1353,
+   "no cause named": 50,
+   "wrong": 51
   },
   "sources": {
-   "all names found in the cited rows": 3173,
+   "all names found in the cited rows": 3172,
    "reports cited": 3473,
    "reports that are really about these batches": 3473,
-   "statements": 3173
+   "statements": 3172
+  },
+  "replay": {
+   "a batch is behind or failed": 154,
+   "behind or failed, and late": 126,
+   "costliest problem among the first three": 18,
+   "costliest problem right": 17,
+   "factories": 20,
+   "warned": 91,
+   "warned and late": 91,
+   "will be late": 399
   },
   "slowest import in seconds": 0.35
  },

@@ -17,12 +17,13 @@ def send(action, tries=6, pause=0.2):
     That system sometimes saves a ticket and then answers with an error. The same
     Idempotency-Key on every try makes sure that no ticket is created twice.
     """
-    if action["kind"] != "service" or not os.environ.get("MAINTENANCE_URL"):
+    if action["kind"] not in ("service", "repair") or not os.environ.get("MAINTENANCE_URL"):
         return None
     for turn in range(tries):
         try:
+            kind = "SERVICE" if action["kind"] == "service" else "URGENT REPAIR"
             reply = httpx.post(os.environ["MAINTENANCE_URL"] + "/tickets", timeout=3, headers={"Idempotency-Key": f"linewalk-{action['factory']}-{action['id']}"},
-                               json={"asset": action["target"], "type": "SERVICE", "description": action["reason"], "approved_by": action["decided_by"]})
+                               json={"asset": action["target"], "type": kind, "description": action["reason"], "approved_by": action["decided_by"]})
             reply.raise_for_status()
             return reply.json()["ticket"]
         except (httpx.HTTPError, ValueError):
@@ -33,7 +34,7 @@ def send(action, tries=6, pause=0.2):
 
 def before_and_after(f, action, window=timedelta(days=14)):
     """Compare the failed share before and after the action, from the factory's own records."""
-    if not action["works_from"] or action["kind"] == "review":
+    if not action["works_from"] or action["kind"] in ("review", "repair"):
         return None
     field = "machine" if action["kind"] == "service" else "lot"
     def count(begin, end):

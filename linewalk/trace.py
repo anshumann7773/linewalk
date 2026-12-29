@@ -68,7 +68,7 @@ def load(db, factory):
                 group(parts, "order"), group(parts, "batch"),
                 group(rows("select * from inspections where factory = %s and batch is not null order by at"), "batch"),
                 group(rows("select * from tickets where factory = %s and machine is not null order by opened"), "machine"),
-                {m: sorted(b, key=lambda x: x["start"] or x["plan_start"]) for m, b in group(batches.values(), "machine").items()},
+                {m: sorted(b, key=lambda x: (x["start"] is None, x["start"] or x["plan_start"])) for m, b in group(batches.values(), "machine").items()},
                 wobble, limits,
                 group(rows("select suggestion, record, text from problems where factory = %s and suggestion is not null"), "suggestion"), 1.0)
     waits = [days(o["shipped"] - ready) for o in orders.values() if o["shipped"] and (ready := order_ready(f, o["id"]))]
@@ -289,6 +289,12 @@ def advice(f):
     """Problems that are still open today and that a person can act on. Nothing happens without a yes."""
     out = []
     for machine, line in f.queue.items():
+        stop = next((t for t in f.tickets.get(machine, []) if t["kind"] == "stop" and not t["closed"]), None)
+        if stop:
+            ahead = [b for b in line if not b["finish"]]
+            out.append(dict(kind="repair", target=machine, title=f"Repair {machine} now",
+                            reason=f"{machine} has stood still since {show(stop['opened'])}: {stop['text']}. {len(ahead)} batches wait for it.",
+                            sources=[stop["record"]] + [b["record"] for b in ahead]))
         ran = [b for b in line if b["start"] and b["start"] > f.now - 8 * DAY]
         service = [t for t in f.tickets.get(machine, []) if t["kind"] == "service"]
         since = max((t["opened"] for t in service), default=None)
