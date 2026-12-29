@@ -68,6 +68,7 @@ export function App() {
         <nav>{tab("floor", "Factory floor")}{tab("late", "Late orders")}{tab("check", `Records to check (${today.problems})`)}{tab("actions", "Actions")}</nav>
         <label>Factory <select value={factory} onChange={(e) => setFactory(e.target.value)}>{me.factories.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
         {people.length > 1 && <label>Signed in as <select value={me.id} onChange={(e) => signIn(e.target.value)}>{people.map((p) => <option key={p.id} value={p.id}>{p.name}, {p.job}</option>)}</select></label>}
+        {onePage && <a href="https://github.com/anshumann7773/linewalk">Code on GitHub</a>}
       </header>
       {down.length > 0 && <p className="warning" role="alert">{down.map((s) => s.label).join(", ")} did not answer. You see its last good rows, so newer events may be missing.</p>}
       {notice && <p className="notice" role="status">{notice} <button className="link" onClick={() => go("actions")}>Open actions</button></p>}

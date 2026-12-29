@@ -29,6 +29,7 @@ button.close { background: none; color: inherit; font-size: 26px; line-height: 1
 .top nav button { font-weight: 500; }
 .top nav [aria-current] { background: var(--cabinet); color: var(--ink); }
 .top label { font-size: 15px; }
+.top a { color: #fff; font-size: 15px; text-underline-offset: 3px; }
 .top select { background: #26402f; color: #fff; border: 0; border-radius: 3px; padding: 6px 8px; max-width: 230px; }
 .warning { background: var(--yellow); padding: 10px 28px; max-width: none; font-weight: 600; }
 .notice { background: var(--sheet); padding: 10px 28px; max-width: none; }
@@ -158,7 +159,7 @@ footer { padding: 0 28px 28px; color: var(--soft); font-size: 15px; }
 .floor .go:hover { background: #fff; }
 .floor .fine { font-size: 14px; line-height: 1.35; color: #a9b8ac; }
 .floor :focus-visible { outline-color: #8cc9e6; }
-.costs { position: absolute; left: 0; top: 0; bottom: 76px; width: 370px; padding: 22px 26px 12px 28px; overflow: auto; display: grid; gap: 14px; align-content: start; background: linear-gradient(90deg, rgb(11 18 14 / .97) 78%, transparent); }
+.costs { position: absolute; left: 0; top: 0; bottom: 76px; width: 370px; padding: 22px 26px 12px 28px; overflow: auto; display: grid; gap: 14px; align-content: start; background: linear-gradient(90deg, rgb(11 18 14 / .98) 93%, transparent); }
 .costs li > button { position: relative; width: 100%; background: none; text-align: left; font-weight: 550; padding: 8px 0 9px; border-radius: 0; display: flex; justify-content: space-between; gap: 12px; }
 .costs li > button::before { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: #2a352d; }
 .costs li > button i { position: absolute; left: 0; bottom: 0; height: 3px; background: #a9b8ac; }

@@ -2,6 +2,8 @@
 
 Linewalk shows a factory as a living 3D hall, built only from its records. Pick a problem, and the camera travels back in time from the late order to its cause. Then watch the same weeks again without that problem.
 
+**[Open the live demo](https://anshumann7773.github.io/linewalk/)** in your browser. Nothing to install.
+
 ![Rewinding from a late order to a faulty material lot, then replaying the weeks without it](docs/rewind.gif)
 
 A factory keeps its information in many places: orders, supplier spreadsheets, machine sensors, quality reports, maintenance tickets and PDF manuals. The same batch is written five different ways, and some records are missing. Linewalk joins them, follows a late order back to its cause, shows the original rows as proof and suggests what to do.
@@ -24,7 +26,7 @@ Open http://localhost:8000. You are Meera, the operations manager.
 6. Switch to Ravi, the inspector: customers and prices are hidden, and he can suggest but not approve.
 7. Switch to Werk Aalbach, the German factory.
 
-Without Docker, `demo_factory/bake.py` puts the whole demo into one HTML file. That file cannot import, send or save anything.
+The live demo is one HTML file, made by `demo_factory/bake.py`. It answers only the example questions and cannot import, send or save anything. The full version above can.
 
 A language model is optional. Any server that speaks the OpenAI format should work; it was tested with llama.cpp. For example, with [Ollama](https://ollama.com): `LLM_URL=http://host.docker.internal:11434/v1 LLM_MODEL=qwen3:1.7b docker compose up`.
 

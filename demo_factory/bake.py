@@ -31,6 +31,7 @@ def sources_in(value):
 
 
 def answers():
+    from linewalk import importer
     from linewalk.main import app
     with TestClient(app) as web:
         token = web.post("/api/login", json={"person": PERSON}).json()["token"]
@@ -45,6 +46,12 @@ def answers():
         out = {"/people": [p for p in get("/people") if p["id"] == PERSON], "/me": me}
         examples = re.findall(r'"([^"]+\?)"', next(x for x in (ROOT / "web/src/Ask.tsx").read_text().splitlines() if "EXAMPLES =" in x))
         for name in (f["id"] for f in me["factories"]):
+            for _ in range(5):  # the pretend maintenance system fails now and then; the page should show it working
+                if all(s["ok"] for s in get(f"/{name}/today")["sources"]):
+                    break
+                importer.bring_in(name, importer.data_folder() / name)
+            else:
+                raise SystemExit(f"A source of {name} did not answer, so the page would be incomplete.")
             today = out[f"/{name}/today"] = get(f"/{name}/today")
             floor = out[f"/{name}/floor"] = get(f"/{name}/floor")
             out[f"/{name}/problems"] = get(f"/{name}/problems")
@@ -77,8 +84,6 @@ def page(data):
     style = "".join(p.read_text() for p in (dist / "assets").glob("*.css"))
     html = re.sub(r'\s*<script type="module".*?</script>|\s*<link rel="stylesheet".*?>', "", html)
     html = html.replace("</head>", f"<style>{style}</style></head>", 1)
-    about = re.search(r'<meta name="description" content="([^"]*)"', html)[1]
-    html = html.replace("</title>", f'</title><meta name="claude:search" content="Linewalk. {about}">', 1)
     return html.replace("</body>", f'<script type="application/json" id="baked">{text}</script><script type="module">{script}</script></body>', 1)
 
 
