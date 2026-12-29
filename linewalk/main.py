@@ -11,8 +11,9 @@ from fastapi.staticfiles import StaticFiles
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field
 
-from . import actions, ask, db, importer, read, telemetry, trace
+from . import actions, ask, db, floor, importer, read, telemetry, trace
 from .people import PEOPLE, Person, current, sign
+from .replay import Replay
 
 DEMO = os.environ.get("DEMO") == "1"
 WEB = Path(__file__).parent.parent / "web/dist"
@@ -50,7 +51,9 @@ def model(c, factory):
     """The factory's shared model, read again only after an import."""
     version = c.execute("select data_version from factory where id = %s", [factory]).fetchone()["data_version"]
     if _loaded.get(factory, (None,))[0] != version:
-        _loaded[factory] = (version, trace.load(c, factory))
+        f = trace.load(c, factory)
+        with telemetry.step("replay", factory=factory):
+            _loaded[factory] = (version, f, Replay(f))
     return _loaded[factory][1]
 
 
@@ -134,6 +137,16 @@ def today(factory: str, person: Person = Depends(allowed)):
     return dict(now=f.now, late=late, open=sum(1 for o in f.orders.values() if not o["shipped"]), problems=problems,
                 sources=[s | {"label": labels.get(s["source"], s["source"])} for s in sources],
                 advice=[a for a in trace.advice(f) if (a["kind"], a["target"]) not in busy])
+
+
+@app.get("/api/{factory}/floor")
+def whole_floor(factory: str, person: Person = Depends(allowed)):
+    """Ten weeks of the factory, the problems that cost the most, and how the weeks would have gone without each of them."""
+    with db.as_person([factory]) as c:
+        f = model(c, factory)
+        busy = {(a["kind"], a["target"]) for a in c.execute("select kind, target from actions where factory = %s", [factory])}
+        tips = [a for a in trace.advice(f) if (a["kind"], a["target"]) not in busy]
+        return floor.shaking(c, factory, floor.floor(f, _loaded[factory][2], read.mapping(factory), tips))
 
 
 @app.get("/api/{factory}/orders/{order}")

@@ -116,6 +116,13 @@ def test_questions(as_):
     assert as_("ravi", "POST", f"/pune/answers/{a['id']}", json={"helpful": True}).status_code == 404
 
 
+def test_a_machine_that_stands_still_can_be_repaired(as_):
+    floor = as_("meera", "GET", "/pune/floor").json()
+    still = {m["id"] for m in floor["machines"] if any(end is None for _, end, _ in m["stops"])}
+    offered = {a["target"] for a in as_("meera", "GET", "/pune/today").json()["advice"] if a["kind"] == "repair"}
+    assert still and still == offered
+
+
 def test_time_moves_on_and_the_service_is_measured(as_):
     """Runs last: it changes the pretend factory."""
     out = as_("meera", "POST", "/pune/move-on").json()
