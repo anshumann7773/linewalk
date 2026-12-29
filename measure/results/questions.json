@@ -1,0 +1,31 @@
+{
+ "building": {
+  "questions": 51,
+  "rules alone": 43,
+  "wrong": [
+   "Which customers are still waiting for their goods? -> cannot_answer (rules), expected late_orders",
+   "What should I worry about first today? -> cannot_answer (rules), expected late_orders",
+   "List the delayed deliveries to our customers -> supplier_report (rules), expected late_orders",
+   "Who keeps sending us bad material? -> cannot_answer (rules), expected supplier_report",
+   "What is the allowed vibration for the lathe? -> cannot_answer (rules), expected manual",
+   "What should I do when a bearing is worn? -> cannot_answer (rules), expected manual",
+   "How good is our data? -> cannot_answer (rules), expected data_problems",
+   "Which quality reports have no batch number? -> cannot_answer (rules), expected data_problems"
+  ]
+ },
+ "fresh": {
+  "questions": 27,
+  "rules alone": 18,
+  "wrong": [
+   "Give me the list of orders we have not delivered in time -> supplier_report (rules), expected late_orders",
+   "What is the most urgent order? -> cannot_answer (rules), expected late_orders",
+   "Whose castings fail the most? -> cannot_answer (rules), expected supplier_report",
+   "How much vibration is allowed on the drill? -> cannot_answer (rules), expected manual",
+   "What are the daily checks? -> cannot_answer (rules), expected manual",
+   "Where does porosity come from? -> cannot_answer (rules), expected manual",
+   "Which reports could not be matched? -> cannot_answer (rules), expected data_problems",
+   "Do we have orders without a batch? -> cannot_answer (rules), expected data_problems",
+   "What should we clean up in our records? -> cannot_answer (rules), expected data_problems"
+  ]
+ }
+}

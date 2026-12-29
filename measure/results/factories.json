@@ -1,0 +1,107 @@
+{
+ "pune": {
+  "matching": {
+   "answer among the choices": 426,
+   "asked": 426,
+   "exact": 4399,
+   "matched": 5754,
+   "matched wrongly": 3,
+   "one suggestion": 250,
+   "reports": 6180,
+   "suggestion right": 250
+  },
+  "affected": {
+   "maybe": 46,
+   "maybe_right": 42,
+   "real": 1462,
+   "right": 1417,
+   "said": 1417
+  },
+  "affected, plain join": {
+   "maybe": 97,
+   "maybe_right": 83,
+   "real": 1462,
+   "right": 1379,
+   "said": 1379
+  },
+  "causes": {
+   "a real cause, not the biggest": 167,
+   "biggest cause": 1610,
+   "no cause named": 96,
+   "wrong": 75
+  },
+  "causes, plain join": {
+   "a real cause, not the biggest": 268,
+   "biggest cause": 1345,
+   "no cause named": 235,
+   "wrong": 100
+  },
+  "causes, after a person answered": {
+   "a real cause, not the biggest": 140,
+   "biggest cause": 1681,
+   "no cause named": 70,
+   "wrong": 57
+  },
+  "sources": {
+   "all names found in the cited rows": 4108,
+   "reports cited": 4521,
+   "reports that are really about these batches": 4521,
+   "statements": 4108
+  },
+  "slowest import in seconds": 0.49
+ },
+ "aalbach": {
+  "matching": {
+   "answer among the choices": 343,
+   "asked": 343,
+   "exact": 3405,
+   "matched": 4813,
+   "matched wrongly": 1,
+   "one suggestion": 227,
+   "reports": 5156,
+   "suggestion right": 227
+  },
+  "affected": {
+   "maybe": 40,
+   "maybe_right": 36,
+   "real": 1275,
+   "right": 1237,
+   "said": 1237
+  },
+  "affected, plain join": {
+   "maybe": 93,
+   "maybe_right": 77,
+   "real": 1275,
+   "right": 1196,
+   "said": 1196
+  },
+  "causes": {
+   "a real cause, not the biggest": 150,
+   "biggest cause": 1284,
+   "no cause named": 81,
+   "wrong": 66
+  },
+  "causes, plain join": {
+   "a real cause, not the biggest": 236,
+   "biggest cause": 1052,
+   "no cause named": 199,
+   "wrong": 94
+  },
+  "causes, after a person answered": {
+   "a real cause, not the biggest": 126,
+   "biggest cause": 1346,
+   "no cause named": 51,
+   "wrong": 58
+  },
+  "sources": {
+   "all names found in the cited rows": 3173,
+   "reports cited": 3473,
+   "reports that are really about these batches": 3473,
+   "statements": 3173
+  },
+  "slowest import in seconds": 0.35
+ },
+ "second factory": {
+  "lines of settings": 26
+ }
+}

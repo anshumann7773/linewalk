@@ -1,0 +1,110 @@
+{
+ "building": {
+  "questions": 51,
+  "rules alone": 43,
+  "rules, then model": 47,
+  "wrong": [
+   "Which customers are still waiting for their goods? -> cannot_answer (model), expected late_orders",
+   "What should I worry about first today? -> cannot_answer (model), expected late_orders",
+   "List the delayed deliveries to our customers -> supplier_report (rules), expected late_orders",
+   "What should I do when a bearing is worn? -> machine_report (model), expected manual"
+  ]
+ },
+ "fresh": {
+  "questions": 27,
+  "rules alone": 18,
+  "rules, then model": 23,
+  "wrong": [
+   "Give me the list of orders we have not delivered in time -> supplier_report (rules), expected late_orders",
+   "Whose castings fail the most? -> cannot_answer (model), expected supplier_report",
+   "Where does porosity come from? -> cannot_answer (model), expected manual",
+   "Do we have orders without a batch? -> cannot_answer (model), expected data_problems"
+  ]
+ },
+ "summaries": [
+  {
+   "question": "SO-41001 should have gone out days ago, what is holding it up?",
+   "kept": [
+    "SO-41001 was promised for 09 Oct and left on 13 Oct",
+    "Everything had passed by 08 Oct, but the order left on 13 Oct",
+    "B-2003 could not start: lot L-0181 from Konkan Steel Bars was promised for 02 Oct and arrived 06 Oct"
+   ],
+   "dropped": []
+  },
+  {
+   "question": "Anything overdue?",
+   "kept": [
+    "7 orders are past their date and have not left yet",
+    "SO-41174 for Malwa Water Works is 9 days late",
+    "SO-41178 for Indravati Power is 8 days late",
+    "SO-41183 for Panchganga Agro is 7 days late",
+    "SO-41186 for Tapi Fluid Systems is 5 days late",
+    "SO-41188 for Tapi Fluid Systems is 5 days late",
+    "SO-41190 for Tapi Fluid Systems is 4 days late",
+    "SO-41199 for Netravati Tools is 1 day late"
+   ],
+   "dropped": []
+  },
+  {
+   "question": "Which customers' orders contain parts from B-2054?",
+   "kept": [
+    "B-2054 went into SO-41019",
+    "B-2054 failed its check on 10 Oct",
+    "SO-41019 (4 days)"
+   ],
+   "dropped": [
+    "8 of the 10 checked batches made from lot L-0141 failed, on 4 different machines.",
+    "The lot came from Godavari Forging Ltd."
+   ]
+  },
+  {
+   "question": "Did L-0141 cause any failures?",
+   "kept": [],
+   "dropped": [
+    "[2]L-0141 caused 8 failures: B-2054, B-2061, B-2064, B-2068, B-2069, B-2081, B-2098, B-2101."
+   ]
+  },
+  {
+   "question": "Whose castings fail the most?",
+   "kept": [
+    "Godavari Forging Ltd: 2 of 9 lots came more than a day late (worst 7.5 days), and 3 look faulty",
+    "Deccan Casting: 1 of 7 lots came more than a day late (worst 3.3 days), and 3 look faulty",
+    "Konkan Steel Bars: 2 of 15 lots came more than a day late (worst 6.9 days), and 2 look faulty",
+    "Satara Metalcast: 0 of 8 lots came more than a day late, and 1 looks faulty",
+    "BHIMA FORGE: 0 of 6 lots came more than a day late, and 0 look faulty",
+    "Satara Metalcast: 0 of 8 lots came more than a day late, and 1 looks faulty",
+    "BHIMA FORGE: 0 of 6 lots came more than a day late, and 0 look faulty",
+    "Kon"
+   ],
+   "dropped": []
+  },
+  {
+   "question": "Is CNC-03 healthy?",
+   "kept": [
+    "CNC-03 averaged 2.5 mm/s in its last 5 batches, which is under the manual's limit of 4.5 mm/s",
+    "3 of its last 15 batches failed the quality check",
+    "Stop from 21 Nov to 24 Nov: Hydraulic leak"
+   ],
+   "dropped": []
+  },
+  {
+   "question": "How much vibration is allowed on the drill?",
+   "kept": [
+    "If the vibration exceeds this limit for more than one day, inspect and replace the spindle bearing",
+    "The operating manual is fictional"
+   ],
+   "dropped": [
+    "[2]The allowed vibration on the drill is 4.5 mm/s."
+   ]
+  },
+  {
+   "question": "Which reports could not be matched?",
+   "kept": [
+    "Report QR-4003 has no batch number",
+    "Nothing says which batches filled SO-41015",
+    "SO-41002 is listed twice"
+   ],
+   "dropped": []
+  }
+ ]
+}

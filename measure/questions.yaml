@@ -1,0 +1,100 @@
+# The tool a person would expect, and ways to ask for it. {names} are filled in from the data.
+# `building` was looked at while the rules were written. `fresh` was written afterwards and nothing was changed after its result.
+building:
+  why_late:
+    - "Why is {order} late?"
+    - "What happened to {order}"
+    - "The customer for {order} is angry. What do I tell them?"
+    - "Where is {order} stuck?"
+    - "explain the delay of order {order_plain}"
+    - "Has {order} left yet?"
+    - "Is there a good reason {order} missed its date?"
+    - "What went wrong with {order}?"
+  late_orders:
+    - "Which orders are late right now?"
+    - "What needs my attention this morning?"
+    - "Show me everything that is overdue"
+    - "Are we behind on anything?"
+    - "Which customers are still waiting for their goods?"
+    - "What should I worry about first today?"
+    - "List the delayed deliveries to our customers"
+  affected_orders:
+    - "Which orders does batch {batch} affect?"
+    - "Who gets parts from {batch}?"
+    - "If I throw away {batch} which orders are hit?"
+    - "Where did {batch} go?"
+    - "batch {batch_plain} was bad - what is the damage"
+    - "Do I have to warn anyone about {batch}?"
+  lot_report:
+    - "Is {lot} faulty?"
+    - "What do we know about lot {lot}?"
+    - "How many batches were made from {lot}?"
+    - "When did lot {lot} arrive?"
+    - "Should I stop using {lot}?"
+  supplier_report:
+    - "Which supplier is the worst?"
+    - "Who delivers late most often?"
+    - "Can I trust our casting vendors?"
+    - "Compare our suppliers"
+    - "Who keeps sending us bad material?"
+  machine_report:
+    - "How is {machine} doing?"
+    - "Does {machine} need a service?"
+    - "Is {machine} vibrating too much?"
+    - "How often did {machine} break down?"
+    - "Tell me about the health of {machine}"
+  manual:
+    - "What does the manual say about chatter marks?"
+    - "How do I check the coolant?"
+    - "What is the allowed vibration for the lathe?"
+    - "What should I do when a bearing is worn?"
+    - "What do the instructions say about porosity?"
+  data_problems:
+    - "Which records do not match?"
+    - "How good is our data?"
+    - "Are there duplicates in the order list?"
+    - "Which quality reports have no batch number?"
+    - "What is missing in our records?"
+  cannot_answer:
+    - "What will the weather be tomorrow?"
+    - "Who is the best worker on the night shift?"
+    - "Write me a poem about steel"
+    - "What is our profit this year?"
+    - "What is the capital of France?"
+fresh:
+  why_late:
+    - "{order} should have gone out days ago, what is holding it up?"
+    - "Tell me the story of {order}"
+    - "reason for the delay on {order}"
+  late_orders:
+    - "Anything overdue?"
+    - "Give me the list of orders we have not delivered in time"
+    - "What is the most urgent order?"
+  affected_orders:
+    - "Which customers' orders contain parts from {batch}?"
+    - "{batch} failed, what now?"
+    - "Does {batch} touch any other order?"
+  lot_report:
+    - "Did {lot} cause any failures?"
+    - "Which batches used {lot}?"
+    - "Is there something wrong with the material from {lot}?"
+  supplier_report:
+    - "Whose castings fail the most?"
+    - "Rank the suppliers by reliability"
+    - "Which supplier should I call today?"
+  machine_report:
+    - "Is {machine} healthy?"
+    - "Why does {machine} produce so many rejects?"
+    - "When was {machine} last serviced?"
+  manual:
+    - "How much vibration is allowed on the drill?"
+    - "What are the daily checks?"
+    - "Where does porosity come from?"
+  data_problems:
+    - "Which reports could not be matched?"
+    - "Do we have orders without a batch?"
+    - "What should we clean up in our records?"
+  cannot_answer:
+    - "Can you book me a flight to Berlin?"
+    - "How many people work here?"
+    - "Will steel get cheaper next year?"
