@@ -31,7 +31,7 @@ The factories are simulated on purpose: the simulator knows every real cause, so
 | Orders found that use a failed batch | **97.0%** | 94.1% |
 | Quality reports matched to a batch | **93.2%** (4 of 10,567 wrong) | 68.8% |
 
-It also warned of 220 orders that would be late next, and 217 really were. That is only a quarter of all 865 that ended up late. [All results and limits](docs/results.md)
+It also warned of 220 orders that would be late next, and 217 really were. That is only a quarter of all 865 that ended up late. A simple rule (a batch is behind plan or has failed) finds 279, with 55 false alarms instead of 3. [All results and limits](docs/results.md)
 
 ## How it works
 
