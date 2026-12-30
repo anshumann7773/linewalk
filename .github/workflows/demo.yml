@@ -31,6 +31,9 @@ jobs:
           uvicorn demo_factory.maintenance_api:app --port 8101 --log-level warning &
           python -m demo_factory.bake site/index.html
           cp docs/preview.jpg site/
+      - name: Click through it in a real browser
+        run: npx playwright install --with-deps chromium && npm run test:demo -- ../site/index.html
+        working-directory: web
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with: {path: site}
