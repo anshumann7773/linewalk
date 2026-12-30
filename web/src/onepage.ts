@@ -19,19 +19,45 @@ export async function fromPage(path: string, body?: { [k: string]: unknown }): P
   }
   if (what?.startsWith("records")) {
     const rows = all[`/${factory}/records`] as Record<string, unknown>;
-    return path.split("ids=")[1].split(",").map((i) => rows[i]).filter(Boolean);
+    return path
+      .split("ids=")[1]
+      .split(",")
+      .map((i) => rows[i])
+      .filter(Boolean);
   }
   if (what === "answers") return { ok: true };
   if (what === "actions") {
     if (!body) return { actions: [...mine].reverse(), can_move_on: false };
-    if (number) return Object.assign(mine[Number(number) - 1], { status: body.yes ? "approved" : "rejected", decided_by: "Meera" });
-    const tip = (all[`/${factory}/today`] as Today).advice.find((a) => a.kind === body.kind && a.target === body.target)!;
-    if (mine.some((a) => a.kind === tip.kind && a.target === tip.target)) throw new Error("This action is already open");
-    mine.push({ ...tip, id: mine.length + 1, evidence: tip.sources, status: "waiting", asked_by: "meera", decided_by: null, note: null, sent_as: null, measured: null, outcome: null });
+    if (number)
+      return Object.assign(mine[Number(number) - 1], {
+        status: body.yes ? "approved" : "rejected",
+        decided_by: "Meera",
+      });
+    const tip = (all[`/${factory}/today`] as Today).advice.find(
+      (a) => a.kind === body.kind && a.target === body.target,
+    )!;
+    if (mine.some((a) => a.kind === tip.kind && a.target === tip.target))
+      throw new Error("This action is already open");
+    mine.push({
+      ...tip,
+      id: mine.length + 1,
+      evidence: tip.sources,
+      status: "waiting",
+      asked_by: "meera",
+      decided_by: null,
+      note: null,
+      sent_as: null,
+      measured: null,
+      outcome: null,
+    });
     return mine.at(-1);
   }
   const found = body ? null : all[decodeURIComponent(path)];
   if (!found) throw new Error(only);
-  if (what === "today") return { ...(found as Today), advice: (found as Today).advice.filter((a) => !mine.some((m) => m.kind === a.kind && m.target === a.target)) };
+  if (what === "today")
+    return {
+      ...(found as Today),
+      advice: (found as Today).advice.filter((a) => !mine.some((m) => m.kind === a.kind && m.target === a.target)),
+    };
   return found;
 }

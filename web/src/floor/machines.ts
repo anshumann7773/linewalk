@@ -1,13 +1,25 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-const paint = new THREE.MeshPhysicalMaterial({ color: "#4f6b4c", roughness: 0.42, metalness: 0.15, clearcoat: 0.5, clearcoatRoughness: 0.35 });
+const paint = new THREE.MeshPhysicalMaterial({
+  color: "#4f6b4c",
+  roughness: 0.42,
+  metalness: 0.15,
+  clearcoat: 0.5,
+  clearcoatRoughness: 0.35,
+});
 const base = new THREE.MeshStandardMaterial({ color: "#26302a", roughness: 0.7, metalness: 0.3 });
 const pale = new THREE.MeshPhysicalMaterial({ color: "#9ba89a", roughness: 0.45, metalness: 0.1, clearcoat: 0.3 });
 const steel = new THREE.MeshStandardMaterial({ color: "#c5ccd0", roughness: 0.22, metalness: 1 });
 const dark = new THREE.MeshStandardMaterial({ color: "#3b4347", roughness: 0.35, metalness: 0.9 });
 const brass = new THREE.MeshStandardMaterial({ color: "#c08a3e", roughness: 0.3, metalness: 1 });
-const glass = new THREE.MeshPhysicalMaterial({ color: "#a9c4b4", roughness: 0.05, transparent: true, opacity: 0.22, depthWrite: false });
+const glass = new THREE.MeshPhysicalMaterial({
+  color: "#a9c4b4",
+  roughness: 0.05,
+  transparent: true,
+  opacity: 0.22,
+  depthWrite: false,
+});
 
 function box(w: number, h: number, d: number, mat: THREE.Material, x = 0, y = 0, z = 0, r = 0.06) {
   const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), mat);
@@ -15,7 +27,17 @@ function box(w: number, h: number, d: number, mat: THREE.Material, x = 0, y = 0,
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 }
-function rod(r1: number, r2: number, h: number, mat: THREE.Material, x = 0, y = 0, z = 0, axis: "x" | "y" | "z" = "y", sides = 36) {
+function rod(
+  r1: number,
+  r2: number,
+  h: number,
+  mat: THREE.Material,
+  x = 0,
+  y = 0,
+  z = 0,
+  axis: "x" | "y" | "z" = "y",
+  sides = 36,
+) {
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, sides), mat);
   if (axis === "x") mesh.rotation.z = Math.PI / 2;
   if (axis === "z") mesh.rotation.x = Math.PI / 2;
@@ -32,8 +54,19 @@ export class MachineModel {
   private readonly spin: THREE.Object3D[] = [];
   private readonly tool = new THREE.Group();
   private readonly lamps: THREE.MeshStandardMaterial[] = [];
-  private readonly bearing = new THREE.MeshStandardMaterial({ color: "#d5a64c", roughness: 0.3, metalness: 0.9, emissive: "#ff3414", emissiveIntensity: 0 });
-  private readonly screen = new THREE.MeshStandardMaterial({ color: "#0c1510", emissive: "#8fe3b0", emissiveIntensity: 0.7, roughness: 0.3 });
+  private readonly bearing = new THREE.MeshStandardMaterial({
+    color: "#d5a64c",
+    roughness: 0.3,
+    metalness: 0.9,
+    emissive: "#ff3414",
+    emissiveIntensity: 0,
+  });
+  private readonly screen = new THREE.MeshStandardMaterial({
+    color: "#0c1510",
+    emissive: "#8fe3b0",
+    emissiveIntensity: 0.7,
+    roughness: 0.3,
+  });
   private readonly inside = new THREE.PointLight("#ffe2b0", 0, 5, 1.6);
   private open = 0;
   private turned = 0;
@@ -55,7 +88,20 @@ export class MachineModel {
     const arm = new THREE.Group();
     arm.add(box(0.1, 0.1, 0.5, dark, 0, 0.1, -0.25), box(0.62, 0.8, 0.12, pale, 0, 0, 0));
     arm.add(box(0.48, 0.34, 0.02, this.screen, 0, 0.16, 0.065, 0.01));
-    for (let i = 0; i < 8; i++) arm.add(rod(0.028, 0.028, 0.03, i === 7 ? brass : dark, -0.18 + (i % 4) * 0.12, -0.14 - Math.floor(i / 4) * 0.12, 0.07, "z", 12));
+    for (let i = 0; i < 8; i++)
+      arm.add(
+        rod(
+          0.028,
+          0.028,
+          0.03,
+          i === 7 ? brass : dark,
+          -0.18 + (i % 4) * 0.12,
+          -0.14 - Math.floor(i / 4) * 0.12,
+          0.07,
+          "z",
+          12,
+        ),
+      );
     arm.position.set(x, y, z);
     this.slide(arm, 0.5, 0, 0.7);
   }
@@ -89,7 +135,11 @@ export class MachineModel {
     shaft.position.set(-1.15, 1.45, 0);
     this.spin.push(shaft);
     this.body.add(shaft);
-    this.tool.add(box(0.55, 0.3, 0.7, dark, 0, -0.32, 0.55), rod(0.27, 0.27, 0.22, steel, 0, 0, 0.62, "x", 8), box(0.06, 0.06, 0.34, brass, 0, 0, 0.32, 0.01));
+    this.tool.add(
+      box(0.55, 0.3, 0.7, dark, 0, -0.32, 0.55),
+      rod(0.27, 0.27, 0.22, steel, 0, 0, 0.62, "x", 8),
+      box(0.06, 0.06, 0.34, brass, 0, 0, 0.32, 0.01),
+    );
     this.tool.position.set(0.6, 1.45, 0);
     this.body.add(this.tool, rod(0.05, 0.05, 2.6, steel, 0.2, 1.1, 0.62, "x", 12));
     // Housing
@@ -113,7 +163,11 @@ export class MachineModel {
     this.tool.add(table);
     this.body.add(this.tool);
     const spindle = new THREE.Group();
-    spindle.add(rod(0.12, 0.12, 1.4, steel, 0, 0.2, 0), rod(0.2, 0.12, 0.3, dark, 0, -0.62, 0), rod(0.07, 0.07, 0.4, steel, 0, -0.92, 0, "y", 5));
+    spindle.add(
+      rod(0.12, 0.12, 1.4, steel, 0, 0.2, 0),
+      rod(0.2, 0.12, 0.3, dark, 0, -0.62, 0),
+      rod(0.07, 0.07, 0.4, steel, 0, -0.92, 0, "y", 5),
+    );
     for (const y of [-0.2, 0.45]) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.085, 14, 40), this.bearing);
       ring.rotation.x = Math.PI / 2;
@@ -135,10 +189,22 @@ export class MachineModel {
   }
 
   private drill() {
-    this.body.add(box(2.8, 0.5, 1.9, base, 0, 0.5, 0), box(0.55, 3.3, 0.55, paint, -1.05, 2.3, -0.35), box(0.55, 3.3, 0.55, paint, 1.05, 2.3, -0.35));
-    this.body.add(rod(0.06, 0.06, 2.9, steel, -0.6, 2.3, -0.2), rod(0.06, 0.06, 2.9, steel, 0.6, 2.3, -0.2), box(1.1, 0.7, 0.9, brass, 0, 1.1, 0.1, 0.05));
+    this.body.add(
+      box(2.8, 0.5, 1.9, base, 0, 0.5, 0),
+      box(0.55, 3.3, 0.55, paint, -1.05, 2.3, -0.35),
+      box(0.55, 3.3, 0.55, paint, 1.05, 2.3, -0.35),
+    );
+    this.body.add(
+      rod(0.06, 0.06, 2.9, steel, -0.6, 2.3, -0.2),
+      rod(0.06, 0.06, 2.9, steel, 0.6, 2.3, -0.2),
+      box(1.1, 0.7, 0.9, brass, 0, 1.1, 0.1, 0.05),
+    );
     const spindle = new THREE.Group();
-    spindle.add(rod(0.13, 0.13, 0.9, steel, 0, 0.55, 0), rod(0.055, 0.055, 1.5, steel, 0, -0.55, 0, "y", 6), rod(0.17, 0.1, 0.28, dark, 0, 0.05, 0));
+    spindle.add(
+      rod(0.13, 0.13, 0.9, steel, 0, 0.55, 0),
+      rod(0.055, 0.055, 1.5, steel, 0, -0.55, 0, "y", 6),
+      rod(0.17, 0.1, 0.28, dark, 0, 0.05, 0),
+    );
     for (const y of [0.35, 0.8]) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.085, 14, 40), this.bearing);
       ring.rotation.x = Math.PI / 2;
@@ -161,7 +227,12 @@ export class MachineModel {
     const top = [2.45, 3.12, 4.38][this.kind % 3];
     mast.add(rod(0.035, 0.035, 0.5, steel, 0, 0.2, 0));
     ["#ff2a12", "#ffb514", "#3dff8c"].forEach((color, i) => {
-      const mat = new THREE.MeshStandardMaterial({ color: "#1c211e", emissive: color, emissiveIntensity: 0, roughness: 0.3 });
+      const mat = new THREE.MeshStandardMaterial({
+        color: "#1c211e",
+        emissive: color,
+        emissiveIntensity: 0,
+        roughness: 0.3,
+      });
       this.lamps.push(mat);
       mast.add(rod(0.13, 0.13, 0.2, mat, 0, 0.98 - i * 0.22, 0));
     });
@@ -187,10 +258,18 @@ export class MachineModel {
     const over = Math.max(0, shake - 1);
     // Small in reality, enlarged here so that people can see it.
     const jolt = run ? 0.004 * shake + over * 0.13 : 0;
-    this.body.position.set(Math.sin(time * 71) * jolt, Math.abs(Math.sin(time * 83)) * jolt * 0.6, Math.cos(time * 67) * jolt);
+    this.body.position.set(
+      Math.sin(time * 71) * jolt,
+      Math.abs(Math.sin(time * 83)) * jolt * 0.6,
+      Math.cos(time * 67) * jolt,
+    );
     this.bearing.emissiveIntensity = run ? over * 9 : 0;
     this.inside.intensity = run ? 5 : 0.7;
-    const on = [state === "stopped" ? 3.2 + Math.sin(time * 6) * 2 : 0, state === "idle" ? 1.6 : over > 0.02 && run ? 3 : 0, run && over <= 0.02 ? 2.6 : 0];
+    const on = [
+      state === "stopped" ? 3.2 + Math.sin(time * 6) * 2 : 0,
+      state === "idle" ? 1.6 : over > 0.02 && run ? 3 : 0,
+      run && over <= 0.02 ? 2.6 : 0,
+    ];
     this.lamps.forEach((lamp, i) => (lamp.emissiveIntensity = on[i]));
     this.screen.emissive.set(state === "stopped" ? "#ff5a3c" : over > 0.02 && run ? "#ffc14d" : "#8fe3b0");
   }

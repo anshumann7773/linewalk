@@ -5,7 +5,8 @@ import { defineConfig } from "vite";
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
   server: { proxy: { "/api": "http://localhost:8000" } },
-  build: mode === "onepage"
-    ? { outDir: "dist-onepage", assetsInlineLimit: 1e7, rolldownOptions: { output: { codeSplitting: false } } }
-    : { chunkSizeWarningLimit: 700 },
+  build:
+    mode === "onepage"
+      ? { outDir: "dist-onepage", assetsInlineLimit: 1e7, rolldownOptions: { output: { codeSplitting: false } } }
+      : { chunkSizeWarningLimit: 700 },
 }));
