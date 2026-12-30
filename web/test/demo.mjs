@@ -73,17 +73,18 @@ const steps = {
   },
 };
 
+// One after another: without a graphics card, several 3D pages at once slow each other down until clicks time out.
 let failed = 0;
-await Promise.all(
-  Object.entries(steps).map(async ([name, run]) => {
-    try {
-      await run();
-      console.log(`ok      ${name}`);
-    } catch (e) {
-      failed++;
-      console.error(`FAILED  ${name}\n${e.stack}`);
-    }
-  }),
-);
+for (const [name, run] of Object.entries(steps)) {
+  const begin = Date.now();
+  try {
+    await run();
+    console.log(`ok      ${name} (${Math.round((Date.now() - begin) / 1000)} s)`);
+  } catch (e) {
+    failed++;
+    console.error(`FAILED  ${name}\n${e.stack}`);
+  }
+  await Promise.all(browser.contexts().map((c) => c.close()));
+}
 await browser.close();
 process.exit(failed ? 1 : 0);
