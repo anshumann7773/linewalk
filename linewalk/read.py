@@ -1,4 +1,5 @@
 """Read any factory's files. What a file means is written in factories/*.yaml, not here."""
+
 import csv
 import json
 import os
@@ -26,7 +27,10 @@ def fetch(source, folder, pause=0.3):
     path, tries = Path(folder) / source["path"], 1
     if source["read"] == "csv":
         with open(path, newline="", encoding=source.get("encoding", "utf-8")) as f:
-            rows = [(f"row {n}", dict(row)) for n, row in enumerate(csv.DictReader(f, delimiter=source.get("delimiter", ",")), 2)]
+            rows = [
+                (f"row {n}", dict(row))
+                for n, row in enumerate(csv.DictReader(f, delimiter=source.get("delimiter", ",")), 2)
+            ]
     elif source["read"] == "json":
         rows = [(f"entry {n}", row) for n, row in enumerate(json.loads(path.read_text(encoding="utf-8")), 1)]
     elif source["read"] == "xlsx":
@@ -123,4 +127,11 @@ def read_manuals(rules, folder):
             text = page.extract_text()
             found = re.search(about["limit"], text)
             limit = float(found.group(1).replace(",", ".")) if found else None
-            yield dict(manual=path.stem, page=number, text=text, kinds=kinds, limit=limit, place=f"{about['folder']}/{path.name}, page {number}")
+            yield dict(
+                manual=path.stem,
+                page=number,
+                text=text,
+                kinds=kinds,
+                limit=limit,
+                place=f"{about['folder']}/{path.name}, page {number}",
+            )

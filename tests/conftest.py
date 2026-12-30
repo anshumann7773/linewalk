@@ -42,6 +42,7 @@ def web(tmp_path_factory):
     with db.pool().connection() as c:
         c.execute("drop schema public cascade; create schema public; grant usage on schema public to public")
     from linewalk.main import app
+
     with TestClient(app) as client:
         yield client
     httpx.Client, httpx.post = keep
@@ -52,6 +53,7 @@ def as_(web):
     def call(person, method, path, **kw):
         token = web.post("/api/login", json={"person": person}).json()["token"]
         return web.request(method, "/api" + path, headers={"Authorization": f"Bearer {token}"}, **kw)
+
     return call
 
 

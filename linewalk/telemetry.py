@@ -1,4 +1,5 @@
 """OpenTelemetry. Spans go to OTEL_EXPORTER_OTLP_ENDPOINT if it is set, and nowhere otherwise."""
+
 import os
 from contextlib import contextmanager
 

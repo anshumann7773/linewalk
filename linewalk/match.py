@@ -3,6 +3,7 @@
 The rule: a machine may tidy up spelling, but it may not overrule a person.
 If a typed number belongs to a real batch that does not fit, a person decides.
 """
+
 import re
 from datetime import timedelta
 
@@ -36,9 +37,13 @@ def one_slip(a, b):
 
 def fits(report, batch):
     """Could this report be about this batch? Same machine, same product, and written soon after it was made."""
-    return (batch["finish"] is not None and report["at"] is not None and report["product"] == batch["product"]
-            and machine_key(report["machine"]) == machine_key(batch["machine"])
-            and batch["finish"] <= report["at"] <= batch["finish"] + timedelta(days=10))
+    return (
+        batch["finish"] is not None
+        and report["at"] is not None
+        and report["product"] == batch["product"]
+        and machine_key(report["machine"]) == machine_key(batch["machine"])
+        and batch["finish"] <= report["at"] <= batch["finish"] + timedelta(days=10)
+    )
 
 
 def match_reports(reports, batches, pattern, decisions):
@@ -64,6 +69,7 @@ def match_reports(reports, batches, pattern, decisions):
         if not known and len(near) == 1:
             r["batch"], r["how"] = near[0], "corrected"
             continue
+
         # A batch still needs a report if it has none, or if the last one before this said "fail".
         def needs(b):
             before = [x for x in seen.get(b["id"], []) if x["at"] and x["at"] < r["at"]]
@@ -71,6 +77,7 @@ def match_reports(reports, batches, pattern, decisions):
             if before:
                 return max(before, key=lambda x: x["at"])["result"] == "fail"
             return not after or r["result"] == "fail"
+
         wide = [b["id"] for b in batches.values() if fits(r, b) and needs(b)]
         choices = near or wide
         r["how"] = "unknown"

@@ -1,4 +1,5 @@
 """The whole app, on real Postgres, with a maintenance system that fails 3 times in 10."""
+
 from demo_factory import maintenance_api
 from linewalk import db, importer, read
 
@@ -27,13 +28,16 @@ def test_the_story_from_late_order_to_review_ticket(as_):
 def test_every_ticket_arrives_although_the_api_fails_and_repeats(web, tickets_on_disk):
     with db.as_importer() as c:
         got = c.execute("select count(*) as n from tickets where factory = 'pune'").fetchone()["n"]
-        tries = c.execute("select tries from source_run where factory = 'pune' and source = 'maintenance' order by id desc").fetchone()["tries"]
+        tries = c.execute(
+            "select tries from source_run where factory = 'pune' and source = 'maintenance' order by id desc"
+        ).fetchone()["tries"]
     assert got == len(tickets_on_disk()) and tries >= 2
 
 
 def test_a_source_that_is_down_keeps_its_last_rows(as_, monkeypatch):
     def broken(*_):
         raise ConnectionError("down")
+
     before = as_("meera", "GET", "/pune/today").json()
     monkeypatch.setattr(read, "fetch_api", broken)
     importer.bring_in("pune", importer.data_folder() / "pune")
@@ -76,7 +80,10 @@ def test_customers_and_prices_are_hidden_everywhere(as_):
     customer = late(as_)[0]["customer"]
     order = late(as_)[0]["id"]
     assert customer
-    texts = [as_("ravi", "GET", path).text for path in ("/pune/today", f"/pune/orders/{order}", "/pune/records?ids=" + ",".join(map(str, range(1, 60))))]
+    texts = [
+        as_("ravi", "GET", path).text
+        for path in ("/pune/today", f"/pune/orders/{order}", "/pune/records?ids=" + ",".join(map(str, range(1, 60))))
+    ]
     texts.append(as_("ravi", "POST", "/pune/ask", json={"question": "Which orders are late?"}).text)
     names = {o["customer"] for o in late(as_)}
     assert not [n for n in names for t in texts if n in t]
@@ -88,7 +95,9 @@ def test_roles(as_):
     a = as_("ravi", "POST", "/pune/actions", json={"kind": "review", "target": "B-2651"}).json()
     assert as_("ravi", "POST", f"/pune/actions/{a['id']}", json={"yes": True}).status_code == 403
     assert as_("ravi", "POST", "/pune/move-on").status_code == 403
-    assert as_("meera", "POST", "/pune/actions", json={"kind": "service", "target": "CNC-01"}).status_code == 404  # the data does not support it
+    assert (
+        as_("meera", "POST", "/pune/actions", json={"kind": "service", "target": "CNC-01"}).status_code == 404
+    )  # the data does not support it
 
 
 def test_a_correction_changes_the_story_and_survives_the_next_import(as_):
@@ -105,6 +114,7 @@ def test_a_correction_changes_the_story_and_survives_the_next_import(as_):
 def test_questions(as_):
     def ask(text):
         return as_("meera", "POST", "/pune/ask", json={"question": text}).json()
+
     a = ask("why is so 41194 late?")
     assert a["tool"] == "why_late" and all(f["sources"] for f in a["facts"])
     assert "5.0 mm/s" in ask("What is the vibration limit for MILL-05?")["facts"][0]["text"]
@@ -112,7 +122,10 @@ def test_questions(as_):
         assert f"limit: {limit} mm/s" in ask(f"What is the vibration limit of the {kind}?")["facts"][0]["text"]
     assert ask("Why is SO-99999 late?")["facts"] == []
     assert "only answer" in ask("What is the capital of France?")["message"]
-    assert as_("meera", "POST", f"/pune/answers/{a['id']}", json={"helpful": False, "comment": "too long"}).status_code == 200
+    assert (
+        as_("meera", "POST", f"/pune/answers/{a['id']}", json={"helpful": False, "comment": "too long"}).status_code
+        == 200
+    )
     assert as_("ravi", "POST", f"/pune/answers/{a['id']}", json={"helpful": True}).status_code == 404
 
 

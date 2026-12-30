@@ -1,4 +1,5 @@
 """Who may do what. The demo signs people in by name; a real factory would plug in its own sign-in here."""
+
 import base64
 import hashlib
 import hmac
@@ -24,12 +25,15 @@ class Person:
     may_approve: bool = False
 
 
-PEOPLE = {p.id: p for p in [
-    Person("meera", "Meera", "Operations manager", ("pune", "aalbach"), True, True, True),
-    Person("jonas", "Jonas", "Plant manager, Aalbach", ("aalbach",), True, True, True),
-    Person("ravi", "Ravi", "Quality inspector, Pune", ("pune",), False, True, False),
-    Person("lena", "Lena", "Visitor, Pune", ("pune",)),
-]}
+PEOPLE = {
+    p.id: p
+    for p in [
+        Person("meera", "Meera", "Operations manager", ("pune", "aalbach"), True, True, True),
+        Person("jonas", "Jonas", "Plant manager, Aalbach", ("aalbach",), True, True, True),
+        Person("ravi", "Ravi", "Quality inspector, Pune", ("pune",), False, True, False),
+        Person("lena", "Lena", "Visitor, Pune", ("pune",)),
+    ]
+}
 
 
 def sign(person_id, valid=12 * 3600):

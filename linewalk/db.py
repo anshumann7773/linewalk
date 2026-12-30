@@ -1,4 +1,5 @@
 """Database access. People's requests run as a role that can only see their own factories."""
+
 import os
 from contextlib import contextmanager
 from pathlib import Path

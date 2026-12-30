@@ -5,6 +5,7 @@
 The file holds the real answers of the running app for one signed-in manager. Nothing in it
 is calculated differently; it only cannot import, send or save anything.
 """
+
 import json
 import re
 import sys
@@ -33,6 +34,7 @@ def sources_in(value):
 def answers():
     from linewalk import importer
     from linewalk.main import app
+
     with TestClient(app) as web:
         token = web.post("/api/login", json={"person": PERSON}).json()["token"]
         web.headers["Authorization"] = f"Bearer {token}"
@@ -44,7 +46,9 @@ def answers():
 
         me = get("/me")
         out = {"/people": [p for p in get("/people") if p["id"] == PERSON], "/me": me}
-        examples = re.findall(r'"([^"]+\?)"', next(x for x in (ROOT / "web/src/Ask.tsx").read_text().splitlines() if "EXAMPLES =" in x))
+        examples = re.findall(
+            r'"([^"]+\?)"', next(x for x in (ROOT / "web/src/Ask.tsx").read_text().splitlines() if "EXAMPLES =" in x)
+        )
         for name in (f["id"] for f in me["factories"]):
             for _ in range(5):  # the pretend maintenance system fails now and then; the page should show it working
                 if all(s["ok"] for s in get(f"/{name}/today")["sources"]):
@@ -59,13 +63,19 @@ def answers():
                 order = out[f"/{name}/orders/{id}"] = get(f"/{name}/orders/{id}")
                 batch = (order["cause"] or {}).get("failed_batch") or order.get("slowest")
                 if batch:
-                    touched = out[f"/{name}/batch?id={batch}"] = web.get(f"/api/{name}/batch", params={"id": batch}).json()
+                    touched = out[f"/{name}/batch?id={batch}"] = web.get(
+                        f"/api/{name}/batch", params={"id": batch}
+                    ).json()
                     for other in touched["sure"]:
                         out[f"/{name}/orders/{other['order']}"] = get(f"/{name}/orders/{other['order']}")
             for q in examples:
                 out[f"/{name}/ask {q}"] = web.post(f"/api/{name}/ask", json={"question": q}).json()
             ids = sorted(set(sources_in([v for k, v in out.items() if k.startswith(f"/{name}/")])))
-            rows = [r for i in range(0, len(ids), 60) for r in get(f"/{name}/records?ids=" + ",".join(map(str, ids[i:i + 60])))]
+            rows = [
+                r
+                for i in range(0, len(ids), 60)
+                for r in get(f"/{name}/records?ids=" + ",".join(map(str, ids[i : i + 60])))
+            ]
             out[f"/{name}/records"] = {r["id"]: r for r in rows}
         # Pages opened from an order need its slowest batch too.
         for key in [k for k in out if "/orders/" in k]:
@@ -84,7 +94,11 @@ def page(data):
     style = "".join(p.read_text() for p in (dist / "assets").glob("*.css"))
     html = re.sub(r'\s*<script type="module".*?</script>|\s*<link rel="stylesheet".*?>', "", html)
     html = html.replace("</head>", f"<style>{style}</style></head>", 1)
-    return html.replace("</body>", f'<script type="application/json" id="baked">{text}</script><script type="module">{script}</script></body>', 1)
+    return html.replace(
+        "</body>",
+        f'<script type="application/json" id="baked">{text}</script><script type="module">{script}</script></body>',
+        1,
+    )
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ All luck is drawn once, up front. `run` then plays the plan forward without any
 randomness, so the same factory can be played again with one problem removed.
 If an order arrives earlier without that problem, the problem was a real cause.
 """
+
 import random
 from dataclasses import dataclass, field
 
@@ -103,8 +104,9 @@ def make_world(seed, machines=6, products=6, materials=3, suppliers=5, customers
         ready = [x for x in lots.values() if x.material == product % materials and x.due < day - 0.5]
         lot = max(ready, key=lambda x: x.due)
         luck = (rng.random(), rng.random(), rng.random())
-        batches[number] = Batch(number, machine, product, lot.n, rng.randrange(80, 260, 10), day, hours, luck,
-                                rng.uniform(3.5, 7))
+        batches[number] = Batch(
+            number, machine, product, lot.n, rng.randrange(80, 260, 10), day, hours, luck, rng.uniform(3.5, 7)
+        )
 
     orders, number = {}, 41000
     left = {n: b.qty for n, b in batches.items()}
@@ -123,14 +125,17 @@ def make_world(seed, machines=6, products=6, materials=3, suppliers=5, customers
             due = max(batches[n].plan_end for n, _ in parts) + rng.uniform(2.2, 4)
             carrier = rng.uniform(3, 6) if rng.random() < 0.04 else 0
             qty = sum(q for _, q in parts)
-            orders[number] = Order(number, rng.randrange(customers), product, qty, qty * rng.randrange(900, 2400, 50),
-                                   due, parts, carrier)
+            orders[number] = Order(
+                number, rng.randrange(customers), product, qty, qty * rng.randrange(900, 2400, 50), due, parts, carrier
+            )
     # Order numbers follow the due date, as they roughly do in a real system.
     for new, old in zip(sorted(orders), sorted(orders.values(), key=lambda o: o.due)):
         old.n = new
     orders = {o.n: o for o in sorted(orders.values(), key=lambda o: o.n)}
 
-    stops = [(m, rng.uniform(4, HORIZON), rng.uniform(1.2, 4)) for m in range(machines) for _ in range(rng.choice([1, 2]))]
+    stops = [
+        (m, rng.uniform(4, HORIZON), rng.uniform(1.2, 4)) for m in range(machines) for _ in range(rng.choice([1, 2]))
+    ]
     # One machine is always wearing out today, so there is something to act on.
     worn = rng.sample(range(machines), 3)
     wear = [(worn[0], TODAY - rng.uniform(9, 14), HORIZON + 1)]
@@ -200,15 +205,23 @@ def stops_after(world, repaired):
     out = []
     for machine, begin, length in world.stops:
         day = (repaired or {}).get(machine)
-        out.append((machine, begin, min(length, day + 1 - begin) if day is not None and begin <= day < begin + length else length))
+        out.append(
+            (
+                machine,
+                begin,
+                min(length, day + 1 - begin) if day is not None and begin <= day < begin + length else length,
+            )
+        )
     return out
 
 
 def true_costs(world, orders, today=TODAY, since=21, **actions):
     """How many late days each problem really cost, over the recent orders. This checks the ranking."""
     base = run(world, **actions)
+
     def late(ran, o):
         return max(0, calendar(min(ran.ship[o.n], today)) - calendar(o.due))
+
     recent = [o for o in world.orders.values() if o.n in orders and o.due >= today - since]
     out = {}
     for problem, day in world.problems.items():

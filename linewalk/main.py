@@ -25,6 +25,7 @@ async def life(app):
     db.make_tables()
     if DEMO:
         from . import demo
+
         with db.as_importer() as c:
             there = {r["id"] for r in c.execute("select id from factory where clock is not null")}
         for factory in demo.PLANTS:
@@ -120,31 +121,55 @@ def me(person: Person = Depends(current)):
 def today(factory: str, person: Person = Depends(allowed)):
     with db.as_person([factory]) as c:
         f = model(c, factory)
-        sources = c.execute("""select distinct on (source) source, ok, rows, tries, error, at from source_run where factory = %s
-                               order by source, id desc""", [factory]).fetchall()
+        sources = c.execute(
+            """select distinct on (source) source, ok, rows, tries, error, at from source_run where factory = %s
+                               order by source, id desc""",
+            [factory],
+        ).fetchall()
         problems = c.execute("select count(*) as n from problems where factory = %s", [factory]).fetchone()["n"]
-        busy = {(a["kind"], a["target"]) for a in c.execute("select kind, target from actions where factory = %s", [factory])}
+        busy = {
+            (a["kind"], a["target"])
+            for a in c.execute("select kind, target from actions where factory = %s", [factory])
+        }
     labels = {s["name"]: s["label"] for s in read.mapping(factory)["sources"]}
     late = []
     for o in f.orders.values():
         n = trace.late_days(f, o)
         if n and (not o["shipped"] or o["shipped"] > f.now - 7 * trace.DAY):
             cause = trace.explain(f, o["id"])["cause"]
-            late.append(dict(id=o["id"], product=o["product"], qty=o["qty"], due=o["due"], shipped=o["shipped"], late=n,
-                             customer=o["customer"] if person.sees_customers else None, value=o["value"] if person.sees_customers else None,
-                             cause=cause and dict(kind=cause["kind"], about=cause["about"], short=ask.name_cause(cause))))
+            late.append(
+                dict(
+                    id=o["id"],
+                    product=o["product"],
+                    qty=o["qty"],
+                    due=o["due"],
+                    shipped=o["shipped"],
+                    late=n,
+                    customer=o["customer"] if person.sees_customers else None,
+                    value=o["value"] if person.sees_customers else None,
+                    cause=cause and dict(kind=cause["kind"], about=cause["about"], short=ask.name_cause(cause)),
+                )
+            )
     late.sort(key=lambda o: (o["shipped"] is not None, -o["late"]))
-    return dict(now=f.now, late=late, open=sum(1 for o in f.orders.values() if not o["shipped"]), problems=problems,
-                sources=[s | {"label": labels.get(s["source"], s["source"])} for s in sources],
-                advice=[a for a in trace.advice(f) if (a["kind"], a["target"]) not in busy])
+    return dict(
+        now=f.now,
+        late=late,
+        open=sum(1 for o in f.orders.values() if not o["shipped"]),
+        problems=problems,
+        sources=[s | {"label": labels.get(s["source"], s["source"])} for s in sources],
+        advice=[a for a in trace.advice(f) if (a["kind"], a["target"]) not in busy],
+    )
 
 
 @app.get("/api/{factory}/floor")
 def whole_floor(factory: str, person: Person = Depends(allowed)):
-    """Ten weeks of the factory, the problems that cost the most, and how the weeks would have gone without each of them."""
+    """Ten weeks of the factory, its costliest problems, and how the weeks would have gone without each of them."""
     with db.as_person([factory]) as c:
         f = model(c, factory)
-        busy = {(a["kind"], a["target"]) for a in c.execute("select kind, target from actions where factory = %s", [factory])}
+        busy = {
+            (a["kind"], a["target"])
+            for a in c.execute("select kind, target from actions where factory = %s", [factory])
+        }
         tips = [a for a in trace.advice(f) if (a["kind"], a["target"]) not in busy]
         return floor.shaking(c, factory, floor.floor(f, _loaded[factory][2], read.mapping(factory), tips))
 
@@ -177,7 +202,9 @@ def records(factory: str, ids: str, person: Person = Depends(allowed)):
         raise HTTPException(422, "ids must be numbers") from None
     private = set() if person.sees_customers else set(read.mapping(factory)["private"])
     with db.as_person([factory]) as c:
-        rows = c.execute("select id, source, place, raw, version from record where factory = %s and id = any(%s)", [factory, wanted]).fetchall()
+        rows = c.execute(
+            "select id, source, place, raw, version from record where factory = %s and id = any(%s)", [factory, wanted]
+        ).fetchall()
     for r in rows:
         r["raw"] = {k: "hidden for your role" if k in private else v for k, v in r["raw"].items()}
     return sorted(rows, key=lambda r: wanted.index(r["id"]))
@@ -188,16 +215,20 @@ def question(factory: str, body: Question, person: Person = Depends(allowed)):
     with db.as_person([factory]) as c:
         f = model(c, factory)
         out = ask.answer(f, body.question, person, read.mapping(factory)["ids"], c)
-        row = c.execute("insert into answers (factory, person, question, answer) values (%s, %s, %s, %s) returning id",
-                        [factory, person.id, body.question, Jsonb(out)]).fetchone()
+        row = c.execute(
+            "insert into answers (factory, person, question, answer) values (%s, %s, %s, %s) returning id",
+            [factory, person.id, body.question, Jsonb(out)],
+        ).fetchone()
     return out | {"id": row["id"]}
 
 
 @app.post("/api/{factory}/answers/{number}")
 def feedback(factory: str, number: int, body: Feedback, person: Person = Depends(allowed)):
     with db.as_person([factory]) as c:
-        done = c.execute("update answers set helpful = %s, comment = %s where id = %s and factory = %s and person = %s",
-                         [body.helpful, body.comment, number, factory, person.id]).rowcount
+        done = c.execute(
+            "update answers set helpful = %s, comment = %s where id = %s and factory = %s and person = %s",
+            [body.helpful, body.comment, number, factory, person.id],
+        ).rowcount
     if not done:
         raise HTTPException(404, "No such answer")
     return {"ok": True}
@@ -206,7 +237,9 @@ def feedback(factory: str, number: int, body: Feedback, person: Person = Depends
 @app.get("/api/{factory}/problems")
 def problems(factory: str, person: Person = Depends(allowed)):
     with db.as_person([factory]) as c:
-        return c.execute("select * from problems where factory = %s order by (kind = 'which batch') desc, kind, id", [factory]).fetchall()
+        return c.execute(
+            "select * from problems where factory = %s order by (kind = 'which batch') desc, kind, id", [factory]
+        ).fetchall()
 
 
 @app.post("/api/{factory}/problems")
@@ -214,14 +247,19 @@ def decide_problem(factory: str, body: Decision, person: Person = Depends(allowe
     """A person says which batch a report belongs to. The answer is kept and used in every later import."""
     need(person.may_correct)
     with db.as_person([factory]) as c:
-        p = c.execute("select * from problems where factory = %s and id = %s and kind = 'which batch'", [factory, body.problem]).fetchone()
+        p = c.execute(
+            "select * from problems where factory = %s and id = %s and kind = 'which batch'", [factory, body.problem]
+        ).fetchone()
         if not p:
             raise HTTPException(404, "No such problem")
         if body.value and body.value not in p["choices"]:
             raise HTTPException(422, "That is not one of the choices")
-        c.execute("""insert into decisions (factory, source, key, value, person) values (%s, 'inspections', %s, %s, %s)
-                     on conflict (factory, source, key) do update set value = excluded.value, person = excluded.person, at = now()""",
-                  [factory, body.problem.removeprefix("inspections/"), body.value, person.id])
+        c.execute(
+            """insert into decisions (factory, source, key, value, person) values (%s, 'inspections', %s, %s, %s)
+                     on conflict (factory, source, key)
+                     do update set value = excluded.value, person = excluded.person, at = now()""",
+            [factory, body.problem.removeprefix("inspections/"), body.value, person.id],
+        )
     with db.as_importer() as c:
         c.execute("select pg_advisory_xact_lock(hashtext(%s))", [factory])
         importer.build(c, factory, read.mapping(factory), importer.data_folder() / factory)
@@ -236,6 +274,7 @@ def list_actions(factory: str, person: Person = Depends(allowed)):
     can = False
     if DEMO:
         from . import demo
+
         can = demo.can_move(factory)
     for a in rows:
         a["measured"] = actions.before_and_after(f, a)
@@ -253,8 +292,19 @@ def suggest_action(factory: str, body: Suggest, person: Person = Depends(allowed
         if not found:
             raise HTTPException(404, "The data does not support this action any more")
         try:
-            return c.execute("""insert into actions (factory, kind, target, title, reason, evidence, asked_by) values (%s, %s, %s, %s, %s, %s, %s) returning *""",
-                             [factory, found["kind"], found["target"], found["title"], found["reason"], Jsonb(found["sources"]), person.id]).fetchone()
+            return c.execute(
+                """insert into actions (factory, kind, target, title, reason, evidence, asked_by)
+                   values (%s, %s, %s, %s, %s, %s, %s) returning *""",
+                [
+                    factory,
+                    found["kind"],
+                    found["target"],
+                    found["title"],
+                    found["reason"],
+                    Jsonb(found["sources"]),
+                    person.id,
+                ],
+            ).fetchone()
         except psycopg.errors.UniqueViolation:
             raise HTTPException(409, "This action is already open") from None
 
@@ -263,10 +313,12 @@ def suggest_action(factory: str, body: Suggest, person: Person = Depends(allowed
 def decide_action(factory: str, number: int, body: Verdict, person: Person = Depends(allowed)):
     need(person.may_approve)
     with db.as_person([factory]) as c:
-        a = c.execute("""update actions set status = %s, decided_by = %s, decided_at = now(), note = %s,
+        a = c.execute(
+            """update actions set status = %s, decided_by = %s, decided_at = now(), note = %s,
                            works_from = case when %s then (select clock from factory where id = %s) end
                          where id = %s and factory = %s and status = 'waiting' returning *""",
-                      ["approved" if body.yes else "rejected", person.id, body.note, body.yes, factory, number, factory]).fetchone()
+            ["approved" if body.yes else "rejected", person.id, body.note, body.yes, factory, number, factory],
+        ).fetchone()
     if not a:
         raise HTTPException(409, "Someone has already decided this")
     if body.yes:
@@ -278,7 +330,9 @@ def decide_action(factory: str, number: int, body: Verdict, person: Person = Dep
 def send_again(factory: str, number: int, person: Person = Depends(allowed)):
     need(person.may_approve)
     with db.as_person([factory]) as c:
-        a = c.execute("select * from actions where factory = %s and id = %s and status = 'approved'", [factory, number]).fetchone()
+        a = c.execute(
+            "select * from actions where factory = %s and id = %s and status = 'approved'", [factory, number]
+        ).fetchone()
     if not a:
         raise HTTPException(404, "No such approved action")
     return {"sent_as": a["sent_as"] or deliver(factory, a)}
@@ -299,6 +353,7 @@ def move_on(factory: str, person: Person = Depends(allowed)):
     """Demo only: let two weeks pass in the pretend factory."""
     need(DEMO and person.may_approve)
     from . import demo
+
     if not demo.can_move(factory):
         raise HTTPException(409, "The pretend factory has no more days")
     with db.as_person([factory]) as c:

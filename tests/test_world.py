@@ -23,6 +23,7 @@ def test_later_exports_keep_earlier_reports(tmp_path):
     def reports(today):
         write(tmp_path, PUNE, 3, today)
         return {r["report"]: r for r in csv.DictReader(open(tmp_path / "quality/inspections.csv"))}
+
     early, later = reports(70), reports(84)
     assert len(later) > len(early) and all(later[k] == v for k, v in early.items())
 
@@ -54,11 +55,35 @@ def test_no_program_code_knows_a_factory():
 
 def test_a_stop_is_counted_once_when_several_batches_waited_for_it():
     noon = datetime(2026, 11, 1, 12, tzinfo=UTC)
+
     def batch(name, plan, start):
-        return dict(id=name, machine="M1", lot="L1", plan_start=noon + plan * DAY, start=noon + start * DAY, finish=noon + (start + 0.9) * DAY)
+        return dict(
+            id=name,
+            machine="M1",
+            lot="L1",
+            plan_start=noon + plan * DAY,
+            start=noon + start * DAY,
+            finish=noon + (start + 0.9) * DAY,
+        )
+
     line = [batch("B1", 0, 3), batch("B2", 1, 3.9), batch("B3", 2, 4.8)]
     stop = dict(kind="stop", opened=noon, closed=noon + 3 * DAY, text="drive fault", record=1)
-    f = Factory("x", noon + 9 * DAY, {}, {b["id"]: b | {"record": 9} for b in line}, {}, {}, {}, {}, {"M1": [stop]}, {}, {}, {}, {}, 1.0)
+    f = Factory(
+        "x",
+        noon + 9 * DAY,
+        {},
+        {b["id"]: b | {"record": 9} for b in line},
+        {},
+        {},
+        {},
+        {},
+        {"M1": [stop]},
+        {},
+        {},
+        {},
+        {},
+        1.0,
+    )
     f.queue["M1"] = list(f.batches.values())
     steps = batch_steps(f, dict(id="B3", failed=None, finish=None), noon + 6 * DAY)
     assert len(steps) == 1 and steps[0]["days"] <= 3

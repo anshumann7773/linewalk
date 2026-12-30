@@ -6,6 +6,7 @@ costs the factory the most, and which open orders are going to be late next?
 The replay uses only records: the plan, the lots' arrivals, machine stops, run times and
 quality holds. Whatever it cannot explain stays in as an unexplained wait.
 """
+
 from dataclasses import dataclass, field
 from datetime import timedelta
 from statistics import median
@@ -45,7 +46,11 @@ class Replay:
     def __init__(self, f):
         self.f = f
         holds = [days(passed(f, b)["at"] - failed(f, b)["at"]) for b in f.batches if failed(f, b) and passed(f, b)]
-        checks = [days(r[0]["at"] - f.batches[b]["finish"]) for b, r in f.reports.items() if f.batches[b]["finish"] and r[0]["at"] >= f.batches[b]["finish"]]
+        checks = [
+            days(r[0]["at"] - f.batches[b]["finish"])
+            for b, r in f.reports.items()
+            if f.batches[b]["finish"] and r[0]["at"] >= f.batches[b]["finish"]
+        ]
         self.usual_hold = median(holds) * DAY if holds else 5 * DAY
         self.usual_check = median(checks) * DAY if checks else DAY / 4
         self.stops = {m: [t for t in ts if t["kind"] == "stop"] for m, ts in f.tickets.items()}
@@ -108,7 +113,11 @@ class Replay:
     def _hold(self, b, without):
         bad, ok = failed(self.f, b["id"]), passed(self.f, b["id"])
         if bad and b["finish"] and not (without and b["id"] in without.batches):
-            return max(ok["at"], bad["at"]) - b["finish"] if ok else max(bad["at"] + self.usual_hold, self.f.now) - b["finish"]
+            return (
+                max(ok["at"], bad["at"]) - b["finish"]
+                if ok
+                else max(bad["at"] + self.usual_hold, self.f.now) - b["finish"]
+            )
         if ok and not bad and b["finish"] and ok["at"] > b["finish"]:
             return ok["at"] - b["finish"]
         return self.usual_check
@@ -119,15 +128,32 @@ class Replay:
             used = [b for b in f.batches.values() if b["lot"] == lot["id"]]
             came = self.came[lot["id"]]
             if came > lot["due"] + DAY and any(b["plan_start"] < came for b in used):
-                p = Problem("late_lot", lot["id"], f"Lot {lot['id']} from {lot['supplier']} was promised for {show(lot['due'])} and "
-                            + (f"arrived {show(lot['received'])}." if lot["received"] else
-                               f"was first used {show(came)}." if came < f.now else "has not arrived."),
-                            [lot["record"]], lot["due"])
+                p = Problem(
+                    "late_lot",
+                    lot["id"],
+                    f"Lot {lot['id']} from {lot['supplier']} was promised for {show(lot['due'])} and "
+                    + (
+                        f"arrived {show(lot['received'])}."
+                        if lot["received"]
+                        else f"was first used {show(came)}."
+                        if came < f.now
+                        else "has not arrived."
+                    ),
+                    [lot["record"]],
+                    lot["due"],
+                )
                 found[p.key] = p
         for machine, stops in self.stops.items():
             for t in stops:
-                p = Problem("stop", machine, f"{machine} stood still from {show(t['opened'])} to {show(t['closed']) if t['closed'] else 'today'}: {t['text']}.",
-                            [t["record"]], t["opened"], stops=[t])
+                p = Problem(
+                    "stop",
+                    machine,
+                    f"{machine} stood still from {show(t['opened'])} to "
+                    f"{show(t['closed']) if t['closed'] else 'today'}: {t['text']}.",
+                    [t["record"]],
+                    t["opened"],
+                    stops=[t],
+                )
                 found[p.key] = p
         for b in f.batches:
             bad = failed(f, b)
@@ -143,9 +169,11 @@ class Replay:
                 n = len(p.batches)
                 many = f"{n} batches" if n > 1 else "1 batch"
                 who = f" ({f.lots[p.about]['supplier']})" if p.about in f.lots else ""
-                p.text = {"bad_lot": f"{many} made from lot {p.about}{who} failed the quality check.",
-                          "wear": f"{many} failed while {p.about} shook more than its manual allows.",
-                          "scrap": f"{p.about} failed its check and no record says why."}[p.kind]
+                p.text = {
+                    "bad_lot": f"{many} made from lot {p.about}{who} failed the quality check.",
+                    "wear": f"{many} failed while {p.about} shook more than its manual allows.",
+                    "scrap": f"{p.about} failed its check and no record says why.",
+                }[p.kind]
         for p in found.values():
             self._price(p)
         return sorted((p for p in found.values() if p.cost > 0), key=lambda p: -p.cost)
@@ -163,7 +191,9 @@ class Replay:
             if not late:
                 continue
             # An open order has not left, whatever the replay thinks, so its shift counts from today at the earliest.
-            left = (o["shipped"] or max(self.base.ship[o["id"]], self.f.now)) - (self.base.ship[o["id"]] - other.ship[o["id"]])
+            left = (o["shipped"] or max(self.base.ship[o["id"]], self.f.now)) - (
+                self.base.ship[o["id"]] - other.ship[o["id"]]
+            )
             # Late days are counted up to today, for the real past and for the replayed one.
             saved = late - max(0, (min(left, self.f.now).date() - o["due"].date()).days)
             if saved > 0:
@@ -179,8 +209,20 @@ class Replay:
             will = (self.base.ship[o["id"]].date() - o["due"].date()).days
             if will > 0:
                 slowest = max((p["batch"] for p in self.f.parts_of[o["id"]]), key=lambda b: self.base.ready[b])
-                text = (f"{o['id']} is promised for {show(o['due'])} but will probably leave on {show(self.base.ship[o['id']])}, {length(will)} late. "
-                        f"It waits for {slowest}.")
-                out.append(dict(order=o["id"], due=o["due"], expected=self.base.ship[o["id"]], late=will, batch=slowest, text=text,
-                                sources=[o["record"], self.f.batches[slowest]["record"]]))
+                text = (
+                    f"{o['id']} is promised for {show(o['due'])} but will probably leave on "
+                    f"{show(self.base.ship[o['id']])}, {length(will)} late. "
+                    f"It waits for {slowest}."
+                )
+                out.append(
+                    dict(
+                        order=o["id"],
+                        due=o["due"],
+                        expected=self.base.ship[o["id"]],
+                        late=will,
+                        batch=slowest,
+                        text=text,
+                        sources=[o["record"], self.f.batches[slowest]["record"]],
+                    )
+                )
         return sorted(out, key=lambda w: (w["due"], -w["late"]))

@@ -1,4 +1,5 @@
 """Demo only: create the pretend factories and let their time move on."""
+
 import json
 from datetime import timedelta
 
@@ -44,9 +45,11 @@ def move_on(factory, approved):
     bring_in(factory, data_folder() / factory)
 
     w = world.make_world(seed, machines=len(plant["machines"]), products=len(plant["products"]))
+
     def late(**actions):
         ran = world.run(w, **actions)
         due = [o for o in w.orders.values() if today < o.due <= then]
         return sum(world.calendar(ran.ship[o.n]) > world.calendar(o.due) for o in due), len(due)
+
     with_actions, due = late(serviced=serviced, blocked=blocked, repaired=repaired)
     return dict(orders_due=due, late_with=with_actions, late_without=late()[0])

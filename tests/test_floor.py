@@ -1,4 +1,5 @@
 """The ranking of problems, the weeks without one of them, and the feed for the 3D factory."""
+
 import math
 
 import pytest
